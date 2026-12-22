@@ -114,9 +114,10 @@ GitHub Actionsで以下を自動化しています。ワークフローはCIと�
 リリース関連のジョブはChecks一覧に出てきません。
 
 - **CI**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)。`main`へのpush / 全PR）: `pnpm typecheck` / `pnpm lint` / `pnpm build` / `pnpm test` を実行（実体は [`.github/workflows/test.yml`](.github/workflows/test.yml) の再利用ワークフロー）
-- **CD**（[`.github/workflows/release.yml`](.github/workflows/release.yml)。Actionsタブから手動で "Run workflow" を実行）: 上記CIと同じチェックを再度実行した上で、`pnpm build` でブラウザ側バンドルを生成し、`wrangler deploy --minify` で本番デプロイ
+- **普段のリリース**（[`.github/workflows/auto-release.yml`](.github/workflows/auto-release.yml)）: `auto-release` ラベル付きのPRをオーナーがマージすると、本番デプロイ、動作確認、タグとGitHub Releaseの作成まで行う（[手順](docs/AUTO_RELEASE.md)）
+- **緊急用の手動リリース**（[`.github/workflows/release.yml`](.github/workflows/release.yml)。Actionsタブから手動で "Run workflow" を実行）: 上記CIと同じチェックを再度実行した上で、`pnpm build` でブラウザ側バンドルを生成し、`wrangler deploy --minify` で本番デプロイ
 
-デプロイは`main`へのpushでは自動実行されません。複数のPRをマージしてからまとめてリリースできるよう、
+`auto-release` ラベルのないPRは、マージしてもデプロイされません。手動でリリースするときは、
 `.github/workflows/release.yml` を選び、対象ブランチ（通常は`main`）を指定して手動で実行してください
 （GitHubリポジトリの Actions タブ → Release → Run workflow）。
 
@@ -135,12 +136,12 @@ GitHub Actionsで以下を自動化しています。ワークフローはCIと�
 ### デプロイに承認を必須にする（本リポジトリはpublicなので推奨）
 
 デプロイジョブは `environment: production` を指定済みです。GitHubのEnvironment保護ルールで
-承認者を必須にすると、手動で "Run workflow" を実行した後も、実際の`wrangler deploy`実行は
+承認者を必須にすると、候補PRのマージや手動の "Run workflow" の後も、実際の`wrangler deploy`実行は
 指定した承認者の承認が下りるまで一時停止します。
 
 1. リポジトリの **Settings → Environments → New environment** で `production` という名前の環境を作成（既にあれば選択）
 2. **Deployment protection rules** の **Required reviewers** を有効化し、自分（または承認してほしいメンバー）を追加
-3. 保存後は、手動実行 → CI成功 → デプロイジョブが `Waiting` 状態になり、Actionsタブから承認するまでデプロイされない
+3. 保存後は、マージまたは手動実行 → CI成功 → デプロイジョブが `Waiting` 状態になり、Actionsタブから承認するまでデプロイされない
 
 ### その他、publicリポジトリとして確認しておきたい設定
 
@@ -179,7 +180,7 @@ dist/                         # vite build の出力（git 管理外。Workers S
 vite.config.ts                # ブラウザ側バンドルの設定
 docs/
   SESSION.md                  # セッション実装の解説（学習用）
-  AUTO_RELEASE.md             # 自動開発・承認・リリースの手順（導入前）
+  AUTO_RELEASE.md             # 自動開発・承認・リリースの手順
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
   poker-room.test.ts

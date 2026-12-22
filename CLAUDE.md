@@ -66,7 +66,17 @@ SESSION_SECRET=dev-only-secret-change-me
 - `YYYY.MM`: リリースした年月（UTC）
 - `MICRO`: 同じ年月内で何回目のリリースか（0始まり）。月が変わったら0にリセットされる
 
-`deploy` ジョブはmainへのpushでは自動実行されない。複数PRをマージしてからまとめてリリースできるよう、
+### 普段のリリース
+
+毎日の自動開発で作る候補PR（`auto-release` ラベル付き）をオーナーがマージすると、`Auto release` ワークフロー
+(`.github/workflows/auto-release.yml`) が本番デプロイ、動作確認、タグとGitHub Releaseの作成まで行う。
+バージョンは候補PRの `package.json` に含める。手順は [docs/AUTO_RELEASE.md](docs/AUTO_RELEASE.md) を参照。
+
+`auto-release` ラベルのないPRは、マージしてもデプロイされない。次の候補と一緒に本番へ出る。
+
+### 手動のリリース（緊急用）
+
+`Release` ワークフローの `deploy` ジョブはmainへのpushでは自動実行されない。複数PRをマージしてからまとめてリリースできるよう、
 GitHubリポジトリの Actions タブから `Release` ワークフローを手動実行 (`workflow_dispatch`、対象ブランチは通常`main`) した
 ときだけデプロイが走る。
 
@@ -86,11 +96,11 @@ CI (`.github/workflows/ci.yml`) はtypecheck/lint/build/testのみを行い、PR
 
 mainブランチには「PR経由の変更のみ許可」「署名済みコミット必須」というリポジトリルールが設定されているため、CIから直接 `git push origin HEAD:main` することはできない。そのためバージョンバンプはPR＋auto-merge（squash）を経由する（squashマージ時にGitHub自身が作るコミットは自動的に署名済み扱いになる）。
 
-手動でのバージョン更新は不要。ローカルで次のバージョンを確認したいだけなら `pnpm version:bump` を実行する（`package.json` が書き換わるので確認後は `git checkout -- package.json` で戻すこと）。
+手動のリリースでは、事前のバージョン更新は不要。ローカルで次のバージョンを確認したいだけなら `pnpm version:bump` を実行する（`package.json` が書き換わるので確認後は `git checkout -- package.json` で戻すこと）。
 
 **前提設定:** リポジトリの Settings → General → Pull Requests で **Allow auto-merge** を有効にしておく必要がある（無効だと `gh pr merge --auto` が失敗する）。
 
-デプロイは手動実行のみなので、ドキュメントだけの変更かどうかによるスキップ判定は行わない（実行するかどうかは手動実行する側の判断に委ねる）。
+このワークフローは手動実行のみなので、ドキュメントだけの変更かどうかによるスキップ判定は行わない（実行するかどうかは手動実行する側の判断に委ねる）。
 
 ## アーキテクチャ・主要ファイル
 
@@ -124,7 +134,7 @@ dist/                         # vite build の出力（git 管理外。wrangler 
 vite.config.ts                # ブラウザ側バンドルの設定
 docs/
   SESSION.md                  # セッション/Durable Objects実装の解説（学習用）
-  AUTO_RELEASE.md             # 毎日の自動開発・承認・リリースの手順（導入前）
+  AUTO_RELEASE.md             # 毎日の自動開発・承認・リリースの手順
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
   my-vote.test.ts
