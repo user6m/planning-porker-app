@@ -7,6 +7,7 @@ import type {
 } from "../types";
 import { t } from "./locale";
 import { type MyVote, NO_VOTE, reconcile } from "./my-vote";
+import { type RevealWatch, watchReveal } from "./reveal-watch";
 
 /**
  * 部屋の WebSocket 接続を管理する hook。
@@ -26,6 +27,8 @@ export function useRoomSocket(
 	const [myVote, setMyVote] = useState<MyVote>(NO_VOTE);
 	// 届いた状態と突き合わせるのは描画の外なので、最新値を ref で持つ
 	const myVoteRef = useRef<MyVote>(NO_VOTE);
+	const revealWatchRef = useRef<RevealWatch | null>(null);
+	const [revealWatch, setRevealWatch] = useState<RevealWatch | null>(null);
 	const roundRef = useRef<number | null>(null);
 	const socketRef = useRef<WebSocket | null>(null);
 	const joinRef = useRef(getJoinMessage);
@@ -90,6 +93,12 @@ export function useRoomSocket(
 						{ round, revealed, myVote: message.myVote },
 						firstState,
 					);
+					revealWatchRef.current = watchReveal(
+						revealWatchRef.current,
+						message.state,
+						firstState,
+					);
+					setRevealWatch(revealWatchRef.current);
 					firstState = false;
 					const newRound =
 						roundRef.current !== null && roundRef.current !== round;
@@ -130,5 +139,5 @@ export function useRoomSocket(
 		};
 	}, [roomId, send, updateMyVote]);
 
-	return { state, status, connected, myVote, vote, send };
+	return { state, status, connected, myVote, revealWatch, vote, send };
 }

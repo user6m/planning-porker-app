@@ -3,64 +3,43 @@
  * 全員分の一覧は参加者欄に任せる。
  */
 import type { FC } from "hono/jsx/dom";
-import { useRef } from "hono/jsx/dom";
 import type { CardValue, RoomState } from "../types";
 import {
-	countLostVotes,
 	formatAverage,
 	type VoteOutcome,
 	type VoteResult,
 	voteResult,
-	voterIds,
 } from "../vote-stats";
 import { t } from "./locale";
+import { lostVotes, type RevealWatch } from "./reveal-watch";
 
 type Participant = RoomState["participants"][number];
-
-/**
- * 公開を見届けたか (見ていなければ null) と、その後に抜けた票の数。
- * 退出した人の名前と票は残さず、公開時に投票していた人のidだけを画面が覚える。
- */
-function useLostVotes(state: RoomState | null): number | null {
-	const openRound = useRef<number | null>(null);
-	const atReveal = useRef<{ round: number; voterIds: string[] } | null>(null);
-	if (!state) return null;
-	const { round, revealed, participants } = state;
-	if (!revealed) {
-		openRound.current = round;
-		return null;
-	}
-	if (openRound.current !== round) return null;
-	if (atReveal.current?.round !== round) {
-		atReveal.current = { round, voterIds: voterIds(participants) };
-	}
-	return countLostVotes(atReveal.current.voterIds, participants);
-}
 
 /** 公開前も空の領域を置いておく。文と同時に領域を足すと、読み上げられないことがある */
 export const VoteResultSummary: FC<{
 	state: RoomState | null;
+	revealWatch: RevealWatch | null;
 	userId: string;
-}> = ({ state, userId }) => {
-	const lostVotes = useLostVotes(state);
-	return (
-		<section
-			id="vote-summary"
-			class="vote-summary"
-			role="status"
-			// 改名のたびに全文が読み直されるのを防ぐ
-			aria-atomic="false"
-		>
-			{state?.revealed && (
-				<Summary
-					result={voteResult(state.participants, lostVotes)}
-					participants={state.participants}
-					userId={userId}
-				/>
-			)}
-		</section>
-	);
-};
+}> = ({ state, revealWatch, userId }) => (
+	<section
+		id="vote-summary"
+		class="vote-summary"
+		role="status"
+		// 改名のたびに全文が読み直されるのを防ぐ
+		aria-atomic="false"
+	>
+		{state?.revealed && (
+			<Summary
+				result={voteResult(
+					state.participants,
+					lostVotes(revealWatch, state.participants),
+				)}
+				participants={state.participants}
+				userId={userId}
+			/>
+		)}
+	</section>
+);
 
 const Summary: FC<{
 	result: VoteResult;

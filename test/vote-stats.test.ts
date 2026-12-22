@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardValue } from "../src/types";
-import {
-	averageVote,
-	countLostVotes,
-	formatAverage,
-	voteResult,
-	voterIds,
-} from "../src/vote-stats";
+import { averageVote, formatAverage, voteResult } from "../src/vote-stats";
 
 describe("averageVote", () => {
 	it("数値カードの平均を返す", () => {
@@ -102,32 +96,5 @@ describe("voteResult", () => {
 		});
 		expect(voteResult(left, null).outcome.kind).toBe("sameNumbersLeft");
 		expect(voteResult(left, 0).outcome.kind).toBe("unanimous");
-	});
-});
-
-describe("countLostVotes", () => {
-	const person = (id: string, vote: CardValue | null, isSpectator = false) => ({
-		id,
-		vote,
-		isSpectator,
-	});
-	const atReveal = voterIds([
-		person("a", "5"),
-		person("b", "13"),
-		person("c", null),
-		person("d", "8", true),
-	]);
-
-	it("退出した人と、票が消えた人を数える", () => {
-		expect(countLostVotes(atReveal, [person("a", "5")])).toBe(1);
-		expect(
-			countLostVotes(atReveal, [person("a", null), person("b", "13")]),
-		).toBe(1);
-	});
-
-	it("観戦者や未投票の人が抜けても、観戦に替えただけでも数えない", () => {
-		expect(
-			countLostVotes(atReveal, [person("a", "5"), person("b", "13", true)]),
-		).toBe(0);
 	});
 });

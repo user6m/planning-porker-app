@@ -75,28 +75,6 @@ export function voteResult(
 	};
 }
 
-type Voter = Pick<
-	RoomState["participants"][number],
-	"id" | "vote" | "isSpectator"
->;
-
-/** 票が結果に数えられる人のid */
-export function voterIds(participants: ReadonlyArray<Voter>): string[] {
-	return participants
-		.filter((p) => !p.isSpectator && p.vote !== null)
-		.map((p) => p.id);
-}
-
-/** 公開時に投票していた人のうち、退出や再読み込みで票がなくなった人数。観戦に替えただけの人は含めない */
-export function countLostVotes(
-	voterIdsAtReveal: ReadonlyArray<string>,
-	participants: ReadonlyArray<Voter>,
-): number {
-	return voterIdsAtReveal.filter(
-		(id) => !participants.some((p) => p.id === id && p.vote !== null),
-	).length;
-}
-
 function voteOutcome(votes: ReadonlyArray<CardValue | null>): VoteOutcome {
 	if (votes.length === 0) return { kind: "noVoters" };
 	if (votes.length === 1) return { kind: "oneVoter" };
