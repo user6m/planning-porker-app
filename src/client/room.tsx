@@ -59,6 +59,11 @@ export const RoomApp: FC<{
 		send({ type: "join", name: displayName(), isSpectator: checked });
 	};
 
+	// 別のタブで参加し直すと、部屋の記録だけが変わる。票が平均に入るかは記録で決まる
+	const recordedSpectator = state?.participants.find(
+		(p) => p.id === userId,
+	)?.isSpectator;
+
 	return (
 		<>
 			<RoomHeader
@@ -79,7 +84,7 @@ export const RoomApp: FC<{
 				<Hand
 					revealed={state?.revealed ?? null}
 					connected={connected}
-					isSpectator={isSpectator}
+					isSpectator={recordedSpectator ?? isSpectator}
 					myVote={myVote}
 					onVote={vote}
 				/>
