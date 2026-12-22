@@ -466,6 +466,7 @@ button.secondary {
 .card-btn[aria-disabled="true"] {
 	transform: none;
 	cursor: not-allowed;
+	filter: none;
 }
 
 /* opacity で薄くすると数字が読みにくいので、色と塗りで区別する (grayscale は絵文字のカード用) */
