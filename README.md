@@ -179,6 +179,7 @@ dist/                         # vite build の出力（git 管理外。Workers S
 vite.config.ts                # ブラウザ側バンドルの設定
 docs/
   SESSION.md                  # セッション実装の解説（学習用）
+  AUTO_RELEASE.md             # 自動開発・承認・リリースの手順（導入前）
 test/
   poker-room.test.ts
   session.test.ts
