@@ -299,8 +299,142 @@ button.secondary {
 
 /* 公開中だけ参加者一覧と操作欄の間に出る。一覧の下余白を詰めて、出し入れで操作欄の位置が大きく跳ねないようにする */
 .vote-summary {
-	margin: -1rem 0 1rem;
+	margin: 0;
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+.vote-summary:not(:empty) {
+	margin: -1.25rem 0 1.25rem;
+}
+
+.vote-summary p,
+.vote-summary ul {
+	margin: 0;
+}
+
+.summary-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 0.75rem;
+}
+
+.summary-verdict {
 	font-size: 1.1rem;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.summary-average,
+.summary-counts {
+	color: var(--muted);
+}
+
+.summary-average strong {
+	color: var(--fg);
+	font-variant-numeric: tabular-nums;
+}
+
+.vote-summary:lang(ja) {
+	word-break: auto-phrase;
+}
+
+.summary-head.unanimous {
+	align-items: center;
+}
+
+.unanimous .summary-verdict {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	font-size: 1.6rem;
+	line-height: 1.4;
+}
+
+.summary-card {
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.9rem;
+	height: 2.4rem;
+	border: 2px solid var(--fg);
+	border-radius: 6px;
+	background: var(--card-bg);
+	color: var(--fg);
+	font-size: 1.2rem;
+	font-weight: 700;
+	line-height: 1;
+	animation: summary-open 160ms ease-out;
+}
+
+.unanimous .summary-card {
+	width: 2.3rem;
+	height: 2.7rem;
+	font-size: 1.6rem;
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+@keyframes summary-open {
+	from {
+		transform: scaleX(0);
+	}
+}
+
+.summary-ends {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1.75rem;
+	padding: 0.35rem 0 0;
+	list-style: none;
+}
+
+.summary-ends li {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.summary-names {
+	min-width: 0;
+	padding-top: 0.45rem;
+	font-size: 1rem;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+/* 名前の途中で折れると、人の区切りを読み違える。pre-wrap は末尾の「, 」の空白を残すため */
+.summary-names > span {
+	display: inline-block;
+	max-width: 100%;
+	white-space: pre-wrap;
+}
+
+.summary-counts {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 1rem;
+	padding-top: 0.25rem;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.summary-card {
+		animation: none;
+	}
 }
 
 .participant {
@@ -419,7 +553,7 @@ button.secondary {
 	word-break: auto-phrase;
 }
 
-.vote-summary + .controls .hand-status {
+.vote-summary:not(:empty) + .controls .hand-status {
 	margin-top: -0.25rem;
 }
 
