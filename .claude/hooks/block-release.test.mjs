@@ -50,6 +50,23 @@ const BLOCKED = [
 	"pnpm exec wrangler deploy --dry-run; pnpm exec wrangler deploy",
 	"npx wrangler rollback abc",
 	"timeout 50 ./node_modules/.bin/wrangler versions deploy",
+	"pnpm -C app exec wrangler deploy",
+	"pnpm --filter x exec wrangler deploy",
+	"git push origin main>/dev/null",
+	"git push origin heads/main",
+	"git push origin @",
+	"git push origin '*:*'",
+	"env -u X git push origin main",
+	"sudo -u me git push origin main",
+	"echo 12 | xargs -I {} gh pr merge {}",
+	"cat <<'EOF' | bash\ngh pr merge 12\nEOF",
+	"gh api graphql -F query=@m.graphql",
+	"cat <<\\EOF > a\nx\nEOF\ngit push origin main",
+	"((x=1<<2))\ngit push origin main",
+	'git commit -m "$(cat <<\'EOF\'\n:) say "x\nEOF\n)" && git push origin main',
+	"(cd app; git push origin main)",
+	"git fetch https://github.com/other/repo",
+	"git remote add other https://github.com/other/repo",
 ];
 const ALLOWED = [
 	"git push -u origin claude/auto-main-menu",
@@ -67,6 +84,12 @@ const ALLOWED = [
 	"gh run rerun 1 --failed",
 	"pnpm exec wrangler deploy --dry-run --env demo",
 	"pnpm build && pnpm test",
+	"git commit -m 'pull/12/head を止める'",
+	"git commit -F - <<'EOF'\n1) don't gh pr merge\nEOF\ngit push origin claude/x 2>&1 | tail -1",
+	'git commit -m "$(cat <<\'EOF\'\n:) say "x\nEOF\n)" && git push origin claude/x',
+	"for i in $(seq 3); do echo $((i + 1)); done",
+	"x=$(gh api repos/o/r --jq '.[] | select(.a == \"b\")')",
+	"git remote -v && git fetch -q origin main claude/x",
 ];
 
 for (const command of BLOCKED) {
@@ -75,6 +98,12 @@ for (const command of BLOCKED) {
 for (const command of ALLOWED) {
 	test(`通す: ${command}`, () => assert.equal(check(command), null));
 }
+
+test("読みきれないコマンドは例外にして、hook に止めさせる", () => {
+	for (const command of ['echo "a', "echo $(ls", "cat <<EOF\nx", "echo 'a"]) {
+		assert.throws(() => check(command));
+	}
+});
 
 test("GitHub の MCP ツールは、マージと main への書き込みを止める", () => {
 	assert.ok(blockedTool("mcp__github__merge_pull_request", {}));

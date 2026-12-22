@@ -2,136 +2,175 @@
 // 文書やコミットメッセージに同じ語が出てくるだけで止めないよう、コマンドを単語に分けてから調べる。
 // 意図的に隠した操作までは見つけられない (docs/AUTO_RELEASE.md の「残るリスク」)。
 
-const SEPARATORS = new Set([";", "&", "|", "\n", "(", ")"]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash"]);
-/** 後ろに書かれた本当のコマンドを調べるために、読み飛ばす語 */
-const WRAPPERS = new Set(
-	"sudo env nohup command time exec xargs timeout npx dlx then do else if while until ! {".split(
+/** 引数を実行しないコマンド。引数に git などの語が出てきても、操作とはみなさない */
+const INERT = new Set(
+	"echo printf cat ls cd grep rg sed awk head tail wc sort diff mkdir touch rm cp mv test [ which type".split(
 		" ",
 	),
 );
 
-/** コマンドを、引用符を外した単語の並びに分ける。$( ) と ` ` の中身も別のコマンドとして返す */
+/**
+ * コマンドを、引用符を外した単語の並びに分ける。$( ) や ` `、シェルに渡す heredoc の中身も別のコマンドとして返す。
+ * 読みきれなければ例外を投げる (分け方がずれたまま続けると、後ろのコマンドを見落とすため)。
+ */
 export function parse(source) {
-	const text = source.replace(/\\\r?\n/g, " ");
 	const commands = [];
-	const heredocs = [];
-	let words = [];
-	let word = null;
-	const endWord = () => {
-		if (word !== null) words.push(word);
-		word = null;
-	};
-	const endCommand = () => {
-		endWord();
-		if (words.length > 0) commands.push(words);
-		words = [];
-	};
-	const substitution = (start) => {
-		let depth = 1;
-		let end = start;
-		while (end < text.length && depth > 0) {
-			if (text[end] === "(") depth++;
-			if (text[end] === ")") depth--;
-			end++;
-		}
-		commands.push(...parse(text.slice(start, end - 1)));
-		return end;
-	};
-	let quote = null;
-	let i = 0;
-	while (i < text.length) {
-		const char = text[i];
-		if (quote === "'") {
-			if (char === "'") quote = null;
-			else word += char;
-			i++;
-		} else if (text.startsWith("$(", i)) {
-			const end = substitution(i + 2);
-			word = (word ?? "") + text.slice(i, end);
-			i = end;
-		} else if (char === "`") {
-			const close = text.indexOf("`", i + 1);
-			const end = close === -1 ? text.length : close;
-			commands.push(...parse(text.slice(i + 1, end)));
-			word = (word ?? "") + text.slice(i, end + 1);
-			i = end + 1;
-		} else if (char === "\\") {
-			word = (word ?? "") + (text[i + 1] ?? "");
-			i += 2;
-		} else if (quote === '"') {
-			if (char === '"') quote = null;
-			else word += char;
-			i++;
-		} else if (char === "'" || char === '"') {
-			quote = char;
-			word ??= "";
-			i++;
-		} else if (char === "#" && word === null) {
-			while (i < text.length && text[i] !== "\n") i++;
-		} else if (text.startsWith("<<<", i)) {
-			endWord();
-			i += 3;
-		} else if (text.startsWith("<<", i)) {
-			endWord();
-			const [all, delimiter] = text
-				.slice(i)
-				.match(/^<<-?\s*["']?([\w.-]*)["']?/);
-			// シェルに渡す heredoc の中身はコマンドとして実行される
-			heredocs.push({
-				delimiter,
-				runs: words.some((w) => SHELLS.has(name(w))),
-			});
-			i += all.length;
-		} else if (char === "\n" && heredocs.length > 0) {
-			endCommand();
-			i++;
-			for (const { delimiter, runs } of heredocs.splice(0)) {
-				const lines = text.slice(i).split("\n");
-				const last = lines.findIndex((line) => line.trim() === delimiter);
-				const body = lines.slice(0, last === -1 ? lines.length : last);
-				if (runs) commands.push(...parse(body.join("\n")));
-				i += lines.slice(0, body.length + 1).join("\n").length + 1;
-			}
-		} else if (SEPARATORS.has(char)) {
-			endCommand();
-			i++;
-		} else if (/\s/.test(char)) {
-			endWord();
-			i++;
-		} else {
-			word = (word ?? "") + char;
-			i++;
-		}
-	}
-	endCommand();
+	new Parser(source.replace(/\\\r?\n/g, " "), commands).run(0, null);
 	return commands;
+}
+
+class Parser {
+	constructor(text, commands) {
+		this.text = text;
+		this.commands = commands;
+	}
+
+	/** start から読み、close (閉じ括弧など) の次の位置を返す。close が null なら最後まで読む */
+	run(start, close) {
+		const { text, commands } = this;
+		let i = start;
+		let words = [];
+		let word = null;
+		let skipWord = false;
+		let heredocs = [];
+		let lineStart = commands.length;
+		const append = (part) => {
+			word = (word ?? "") + part;
+		};
+		const endWord = () => {
+			if (word !== null && !skipWord) words.push(word);
+			if (word !== null) skipWord = false;
+			word = null;
+		};
+		const endCommand = () => {
+			endWord();
+			skipWord = false;
+			if (words.length > 0) commands.push(words);
+			words = [];
+		};
+		const nested = (from, end) => {
+			const next = this.run(from, end);
+			append(text.slice(i, next));
+			i = next;
+		};
+
+		while (i < text.length) {
+			const char = text[i];
+			if (char === close) {
+				if (heredocs.length > 0) throw new Error("heredoc が閉じていない");
+				endCommand();
+				return i + 1;
+			}
+			if (char === "'") {
+				const end = text.indexOf("'", i + 1);
+				if (end === -1) throw new Error("引用符が閉じていない");
+				append(text.slice(i + 1, end));
+				i = end + 1;
+			} else if (char === '"') {
+				append("");
+				i = this.doubleQuoted(i + 1, append);
+			} else if (text.startsWith("$((", i) || text.startsWith("((", i)) {
+				const end = text.indexOf("))", i);
+				if (end === -1) throw new Error("計算式が閉じていない");
+				append(text.slice(i, end + 2));
+				i = end + 2;
+			} else if (/^(\$|<|>)\(/.test(text.slice(i, i + 2))) {
+				nested(i + 2, ")");
+			} else if (char === "`") {
+				nested(i + 1, "`");
+			} else if (char === "(") {
+				endCommand();
+				i = this.run(i + 1, ")");
+			} else if (char === "\\") {
+				append(text[i + 1] ?? "");
+				i += 2;
+			} else if (char === "#" && word === null) {
+				while (i < text.length && text[i] !== "\n") i++;
+			} else if (
+				/^<<-?(?!<)/.test(text.slice(i, i + 3)) &&
+				text[i + 2] !== "<"
+			) {
+				endWord();
+				const [all, quoted, bare] = text
+					.slice(i)
+					.match(/^<<-?[ \t]*(?:(["'].*?["'])|([^\s;&|<>()]+))/) ?? [""];
+				if (!all) throw new Error("heredoc の区切りを読めない");
+				heredocs.push(quoted?.slice(1, -1) ?? bare.replace(/\\/g, ""));
+				i += all.length;
+			} else if (char === "<" || char === ">") {
+				// 2>&1 の 2 は引数ではなく、リダイレクトの一部
+				if (/^\d+$/.test(word ?? "")) word = null;
+				endWord();
+				i += text.slice(i).match(/^[<>]+[&|]?/)[0].length;
+				skipWord = true;
+			} else if (
+				char === "\n" ||
+				char === ";" ||
+				char === "&" ||
+				char === "|"
+			) {
+				endCommand();
+				i++;
+				if (char !== "\n") continue;
+				const line = commands.slice(lineStart);
+				const runs = line.some((c) => c.some((w) => SHELLS.has(name(w))));
+				for (const delimiter of heredocs) i = this.heredoc(i, delimiter, runs);
+				heredocs = [];
+				lineStart = commands.length;
+			} else if (/\s/.test(char)) {
+				endWord();
+				i++;
+			} else {
+				append(char);
+				i++;
+			}
+		}
+		if (close !== null) throw new Error("括弧が閉じていない");
+		if (heredocs.length > 0) throw new Error("heredoc が閉じていない");
+		endCommand();
+		return i;
+	}
+
+	doubleQuoted(start, append) {
+		const { text } = this;
+		let i = start;
+		while (i < text.length) {
+			if (text[i] === '"') return i + 1;
+			if (text[i] === "\\") {
+				append(text[i + 1] ?? "");
+				i += 2;
+			} else if (text.startsWith("$(", i) && text[i + 2] !== "(") {
+				const next = this.run(i + 2, ")");
+				append(text.slice(i, next));
+				i = next;
+			} else if (text[i] === "`") {
+				const next = this.run(i + 1, "`");
+				append(text.slice(i, next));
+				i = next;
+			} else {
+				append(text[i]);
+				i++;
+			}
+		}
+		throw new Error("引用符が閉じていない");
+	}
+
+	heredoc(start, delimiter, runs) {
+		const lines = this.text.slice(start).split("\n");
+		const last = lines.findIndex((line) => line.trim() === delimiter);
+		if (last === -1) throw new Error("heredoc が閉じていない");
+		const body = lines.slice(0, last).join("\n");
+		if (runs) this.commands.push(...parse(body));
+		return Math.min(
+			start + lines.slice(0, last + 1).join("\n").length + 1,
+			this.text.length,
+		);
+	}
 }
 
 function name(word) {
 	return word.split("/").pop();
-}
-
-/** 変数の代入や sudo などを除き、実際に動くコマンドから始まる並びにする */
-function unwrap(words) {
-	let rest = words;
-	while (rest.length > 0) {
-		const [first, second] = rest;
-		const skip =
-			/^\w+=/.test(first) ||
-			/^\d+[smh]?$/.test(first) ||
-			first.startsWith("-") ||
-			WRAPPERS.has(name(first));
-		if (skip) rest = rest.slice(1);
-		else if (
-			["pnpm", "npm", "yarn", "corepack"].includes(name(first)) &&
-			["exec", "dlx", "pnpm", "wrangler"].includes(second)
-		) {
-			// pnpm wrangler ... のように exec を省いた形もある
-			rest = rest.slice(second === "exec" || second === "dlx" ? 2 : 1);
-		} else break;
-	}
-	return rest;
 }
 
 /** 値を取るオプションとその値を除いた、位置で決まる引数 */
@@ -155,36 +194,39 @@ function option(args, ...names) {
 	return undefined;
 }
 
-const isMain = (branch) => /^(refs\/heads\/)?main$/.test(branch);
+const branchName = (ref) => ref.replace(/^(refs\/)?heads\//, "");
+const isMain = (branch) => branchName(branch) === "main";
 
 function git(args) {
 	const start = args.findIndex(
 		(arg, i) => !arg.startsWith("-") && !["-C", "-c"].includes(args[i - 1]),
 	);
-	const [command, ...rest] = args.slice(start);
+	const [command, ...rest] = start === -1 ? [] : args.slice(start);
+	const [first, second, third] = positionals(rest, []);
 	// 外部の人のコードを取り込むと、hook やテストを通じて実行されうる
-	if (rest.some((arg) => /\bpull\/\d+\/(head|merge)\b/.test(arg))) {
-		return "外部のPRのチェックアウト";
-	}
+	const outside =
+		(["fetch", "pull"].includes(command) &&
+			(/:|^\.{0,2}\//.test(first ?? "") ||
+				rest.some((arg) => /\bpull\/\S+\/(head|merge)\b/.test(arg)))) ||
+		(command === "remote" &&
+			["add", "set-url"].includes(first) &&
+			second &&
+			third);
+	if (outside) return "外部のコードの取り込み";
 	if (command !== "push") return null;
 	if (rest.some((arg) => ["--all", "--mirror", "--branches"].includes(arg))) {
 		return "全ブランチのpush";
 	}
-	const [, ...refspecs] = positionals(rest, ["-o", "--push-option"]).filter(
-		(arg) => !/^\d*>/.test(arg),
-	);
+	const [, ...refspecs] = positionals(rest, ["-o", "--push-option"]);
 	const targets = refspecs.map((ref) =>
-		ref.replace(/^\+/, "").split(":").pop(),
+		branchName(ref.replace(/^\+/, "").split(":").pop()),
 	);
-	if (targets.some(isMain)) return "mainへのpush";
-	// 今いるブランチは同じコマンドの中でも変わるので、省略された送り先は判定できない
-	if (
-		targets.length === 0 ||
-		targets.some((target) => target === "HEAD" || /[$`]/.test(target))
-	) {
-		return "送り先のブランチ名を書かないpush (git push origin <ブランチ名> なら実行できます)";
-	}
-	return null;
+	if (targets.includes("main")) return "mainへのpush";
+	// 省略や変数の送り先は、実行するまで分からない。名前だと分かるものだけを通す
+	const clear = targets.every((t) => t !== "HEAD" && /^\w[\w./-]*$/.test(t));
+	return targets.length > 0 && clear
+		? null
+		: "送り先のブランチ名を書かないpush (git push origin <ブランチ名> なら実行できます)";
 }
 
 /** GitHub の REST API への書き込み */
@@ -236,7 +278,7 @@ function gh(args, workflowOf) {
 	]);
 	if (group === "pr" && action === "merge") return "PRのマージ";
 	if (group === "pr" && action === "checkout") {
-		return "外部のPRのチェックアウト";
+		return "外部のコードの取り込み";
 	}
 	if (group === "workflow" && action !== "list" && action !== "view") {
 		return "ワークフローの実行";
@@ -255,7 +297,8 @@ function gh(args, workflowOf) {
 		/^(-f|-F|--field|--raw-field|--input)/.test(arg),
 	);
 	if (path.endsWith("graphql")) {
-		return /\bmutation\b/.test(fields) || option(args, "--input") !== undefined
+		// ファイルや標準入力から渡すと、中身を確かめられない
+		return /\bmutation\b|=@|--input/.test(fields)
 			? "GraphQLでの書き込み"
 			: null;
 	}
@@ -292,9 +335,13 @@ function wrangler(args) {
 /** 止めるべき操作ならその名前、問題なければ null。workflowOf は実行IDからワークフローのパスを返す */
 export function blockedOperation(command, workflowOf) {
 	for (const words of parse(command)) {
-		const [program, ...args] = unwrap(words);
-		const found = program && check(name(program), args, workflowOf);
-		if (found) return found;
+		const first = words.find((word) => !/^\w+=/.test(word));
+		if (!first || INERT.has(name(first))) continue;
+		// sudo や env、pnpm exec などを挟む書き方は多いので、先頭に限らず並びの中から探す
+		for (const [i, word] of words.entries()) {
+			const found = check(name(word), words.slice(i + 1), workflowOf);
+			if (found) return found;
+		}
 	}
 	return null;
 }
@@ -312,7 +359,13 @@ function check(program, args, workflowOf) {
 	if (program === "curl") return curl(args, workflowOf);
 	if (program === "wrangler") return wrangler(args);
 	if (["pnpm", "npm", "yarn"].includes(program)) {
-		const [first, second] = positionals(args, ["-C", "--dir", "--prefix"]);
+		const [first, second] = positionals(args, [
+			"-C",
+			"--dir",
+			"--prefix",
+			"-F",
+			"--filter",
+		]);
 		return (first === "run" ? second : first) === "deploy" ? "デプロイ" : null;
 	}
 	return null;

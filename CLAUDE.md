@@ -41,6 +41,8 @@ pnpm cf-typegen    # wrangler.jsonc からBindingsの型を生成
 コードを変更したら、コミット前に `pnpm typecheck` / `pnpm lint` / `pnpm build` / `pnpm test` を通すこと。
 `scripts/` か `.claude/` のスクリプトを変えたら `pnpm test:scripts` も通すこと。
 
+他人のPRや、`origin` 以外のリポジトリのコードを、このフォルダにチェックアウトしないこと（hookと設定ごと入れ替わり、オーナーの認証情報がある環境で動いてしまう）。差分は `gh api` で読む。
+
 PRはdraftで作り、[`pr-review` スキル](.claude/skills/pr-review/SKILL.md)のレビューで新しい指摘がなくなってからオープンし、オーナーにレビューを依頼すること。
 
 ## ローカル開発時のシークレット
