@@ -1,0 +1,34 @@
+name: Night watch
+
+# 夜間セッションが途中で止まると通知も届かないので、朝に運用ログを確かめて知らせる (docs/AUTO_RELEASE.md)。
+# 運用ログのIssue (auto-dev-log) が開いていない間は、稼働前か停止中とみなして何もしない。
+on:
+  schedule:
+    # 5:40 JST。夜間セッションは 2:11〜5:11
+    - cron: "40 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check tonight's log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          log=$(gh issue list --label auto-dev-log --state open --limit 1 --json number --jq '.[0].number // ""')
+          if [ -z "$log" ]; then echo "停止中"; exit 0; fi
+          # Actionsの開始は遅れることがあるので、余裕を見て6時間分を探す
+          since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          comments=$(gh api "repos/$GH_REPO/issues/$log/comments?since=$since" \
+            --jq '[.[] | select(.user.login == env.GITHUB_REPOSITORY_OWNER)] | length')
+          if [ "$comments" -gt 0 ]; then echo "記録あり"; exit 0; fi
+          open=$(gh issue list --label night-missing --state open --json number --jq length)
+          if [ "$open" -gt 0 ]; then echo "通知済み"; exit 0; fi
+          gh label create night-missing --color D93F0B --description "夜間セッションの記録がない" --force
+          gh issue create --title "夜間セッションの記録がありません" --label night-missing --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --body "昨夜の運用ログ (#$log) に記録がありません。権限の確認待ち、利用枠切れ、エラーで止まった可能性があります。Claudeの定期タスクの実行記録を確認してください。"

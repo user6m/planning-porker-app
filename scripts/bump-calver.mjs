@@ -8,11 +8,14 @@ const now = new Date();
 const year = now.getUTCFullYear();
 const month = now.getUTCMonth() + 1;
 
-const existingTags = execFileSync("git", ["tag", "-l", `v${year}.${month}.*`], {
-	encoding: "utf8",
-})
+// クラウドのクローンや浅いチェックアウトにはタグが無いことがあるので、ローカルではなくリモートを見る
+const existingTags = execFileSync(
+	"git",
+	["ls-remote", "--tags", "--refs", "origin", `v${year}.${month}.*`],
+	{ encoding: "utf8" },
+)
 	.split("\n")
-	.map((tag) => tag.trim())
+	.map((line) => line.split("refs/tags/")[1]?.trim())
 	.filter(Boolean);
 
 const micros = existingTags

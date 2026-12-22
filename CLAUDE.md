@@ -39,6 +39,11 @@ pnpm cf-typegen    # wrangler.jsonc からBindingsの型を生成
 ```
 
 コードを変更したら、コミット前に `pnpm typecheck` / `pnpm lint` / `pnpm build` / `pnpm test` を通すこと。
+`scripts/` か `.claude/` のスクリプトを変えたら `pnpm test:scripts` も通すこと。
+
+他人のPRや、`origin` 以外のリポジトリのコードを、このフォルダにチェックアウトしないこと（hookと設定ごと入れ替わり、オーナーの認証情報がある環境で動いてしまう）。差分は `gh api` で読む。
+
+PRはdraftで作り、[`pr-review` スキル](.claude/skills/pr-review/SKILL.md)のレビューで新しい指摘がなくなってからオープンし、オーナーにレビューを依頼すること。
 
 ## ローカル開発時のシークレット
 
@@ -115,6 +120,8 @@ dist/                         # vite build の出力（git 管理外。wrangler 
 vite.config.ts                # ブラウザ側バンドルの設定
 docs/
   SESSION.md                  # セッション/Durable Objects実装の解説（学習用）
+  AUTO_RELEASE.md             # 毎日の自動開発・承認・リリースの手順（導入前）
+  AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
   poker-room.test.ts
   session.test.ts

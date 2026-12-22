@@ -444,6 +444,31 @@ button.secondary {
 	font-size: 0.85rem;
 }
 
+/* 右上に固定の corner-controls (top: 1rem) と並ぶ高さに置く。幅は中身だけにして重ならないようにする */
+.demo-badge {
+	width: fit-content;
+	margin: 1.4rem 0 0 1rem;
+	padding: 0.2rem 0.6rem;
+	border-radius: 999px;
+	background: var(--accent);
+	color: var(--accent-fg);
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+
+/* 1行目が corner-controls (下端は約 3.6rem) の下から始まるように空ける */
+.demo-notice {
+	max-width: 960px;
+	margin: 1.2rem auto 0;
+	padding: 0 1.25rem;
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.demo-notice a {
+	color: inherit;
+}
+
 .app-footer {
 	text-align: center;
 	color: var(--muted);

@@ -44,6 +44,28 @@ describe("GET /", () => {
 	});
 });
 
+describe("デモ環境の表示", () => {
+	const demoEnv = { ...testEnv, APP_ENV: "demo" } as Bindings;
+
+	it("デモではバージョン付きの表示を出し、検索結果に載せない", async () => {
+		for (const path of ["/", "/rooms/DEMOTEST"]) {
+			const res = await app.request(path, {}, demoEnv);
+			expect(res.headers.get("x-robots-tag")).toBe("noindex");
+			const body = await res.text();
+			expect(body).toContain(
+				`<p class="demo-badge">デモ版 v${pkg.version}</p>`,
+			);
+			expect(body).toContain("実名や社外秘の情報は入力しないでください");
+		}
+	});
+
+	it("本番ではどちらも出さない", async () => {
+		const res = await app.request("/", {}, testEnv);
+		expect(res.headers.get("x-robots-tag")).toBeNull();
+		expect(await res.text()).not.toContain("demo-badge");
+	});
+});
+
 describe("POST /rooms のバリデーション", () => {
 	it("入力が不足していればエラー付きでトップページを 400 で返す", async () => {
 		const res = await app.request(
@@ -96,7 +118,10 @@ describe("GET /rooms/:id", () => {
 	it("ユーザー由来の値を HTML エスケープする", async () => {
 		const { renderRoom } = await import("../src/views");
 		const html = String(
-			await renderRoom("ja", "AB12CD34", { userId: "u1", name: "<b>x</b>" }),
+			await renderRoom("ja", false, "AB12CD34", {
+				userId: "u1",
+				name: "<b>x</b>",
+			}),
 		);
 		expect(html).toContain('data-user-name="&lt;b&gt;x&lt;/b&gt;"');
 		expect(html).not.toContain("<b>x</b>");

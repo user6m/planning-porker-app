@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { changedFiles, decide } from "./release-gate.mjs";
+
+const bot = { login: "github-actions[bot]" };
+const ok = {
+	pull: { labels: [{ name: "auto-release" }], merged_by: { login: "owner" } },
+	owner: "owner",
+	changes: [],
+	statuses: [{ context: "demo", state: "success", creator: bot }],
+	version: "2026.12.0",
+	tagExists: false,
+};
+
+test("条件がそろった候補だけを本番へ出す", () => {
+	assert.deepEqual(decide(ok), { release: true });
+});
+
+test("候補でないマージは、理由なしで対象外にする", () => {
+	assert.deepEqual(decide({ ...ok, pull: undefined }), { release: false });
+	assert.deepEqual(decide({ ...ok, pull: { labels: [] } }), { release: false });
+});
+
+for (const [name, change] of Object.entries({
+	オーナー以外のマージ: { pull: { ...ok.pull, merged_by: { login: "other" } } },
+	デモなし: { statuses: [] },
+	最新のデモが失敗: {
+		statuses: [
+			{ context: "demo", state: "failure", creator: bot },
+			...ok.statuses,
+		],
+	},
+	bot以外が付けた成功: {
+		statuses: [
+			{ context: "demo", state: "success", creator: { login: "owner" } },
+		],
+	},
+	デモと違う内容: { changes: ["src/index.ts"] },
+	CalVerでない: { version: "1.0" },
+	リリース済み: { tagExists: true },
+})) {
+	test(`理由を付けて止める: ${name}`, () => {
+		const result = decide({ ...ok, ...change });
+		assert.equal(result.release, false);
+		assert.ok(result.reason);
+	});
+}
+
+test("文書と .claude/ だけの違いは、デモとの違いに数えない", () => {
+	const file = (path, sha) => ({ type: "blob", mode: "100644", path, sha });
+	const before = [
+		file("src/a.ts", "1"),
+		file("docs/a.md", "1"),
+		file("x", "1"),
+	];
+	const after = [
+		file("src/a.ts", "2"),
+		file("docs/a.md", "2"),
+		file("README.md", "1"),
+		file(".claude/skills/a.md", "1"),
+		file("public/b.md", "1"),
+	];
+	assert.deepEqual(changedFiles(before, after).sort(), [
+		"public/b.md",
+		"src/a.ts",
+		"x",
+	]);
+});

@@ -25,6 +25,11 @@ export interface Messages {
 	htmlLang: string;
 	appName: string;
 	tagline: string;
+	/** 本番と見分けるために、デモ環境の画面上部に出す */
+	demoBadge: (version: string) => string;
+	/** デモ環境を本番と思って使う人への注意 */
+	demoNotice: string;
+	demoProductionLink: string;
 	langMenuLabel: string;
 	themeMenuLabel: string;
 	/** テーマメニューの選択肢。auto は OS の設定 (prefers-color-scheme) に従う */
@@ -86,6 +91,10 @@ const ja: Messages = {
 	htmlLang: "ja",
 	appName: "プランニングポーカー",
 	tagline: "チームでリアルタイムに見積もりポイントを出し合えるツールです。",
+	demoBadge: (version) => `デモ版 v${version}`,
+	demoNotice:
+		"お試し用の環境です。予告なく内容が変わり、データが消えることがあります。実名や社外秘の情報は入力しないでください。",
+	demoProductionLink: "通常版を使う",
 	langMenuLabel: "表示言語",
 	themeMenuLabel: "表示テーマ",
 	themeNames: { auto: "OS の設定に合わせる", light: "ライト", dark: "ダーク" },
@@ -146,6 +155,10 @@ const en: Messages = {
 	htmlLang: "en",
 	appName: "Planning Poker",
 	tagline: "Estimate story points together, in real time.",
+	demoBadge: (version) => `Demo v${version}`,
+	demoNotice:
+		"This is a test environment. It may change and lose data without notice. Do not enter real names or confidential information.",
+	demoProductionLink: "Use the regular version",
 	langMenuLabel: "Language",
 	themeMenuLabel: "Theme",
 	themeNames: { auto: "OS default", light: "Light", dark: "Dark" },
