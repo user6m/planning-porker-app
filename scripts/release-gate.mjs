@@ -7,18 +7,27 @@ import { pathToFileURL } from "node:url";
 export const CANDIDATE_LABEL = "auto-release";
 export const DEMO_STATUS_CONTEXT = "demo";
 
+// 配信される内容に影響しないファイル。候補の承認待ちの間に、手順や方針のPRを先にマージできるようにする。
+const NOT_DEPLOYED = /^(docs\/|\.claude\/|[^/]+\.md$)/;
+
+/** 2つのツリーの間で違う、配信内容に関わるファイル */
+export function changedFiles(before, after) {
+	const list = (tree) =>
+		new Map(
+			tree
+				.filter(({ type, path }) => type !== "tree" && !NOT_DEPLOYED.test(path))
+				.map(({ path, sha, mode }) => [path, `${mode} ${sha}`]),
+		);
+	const [a, b] = [list(before), list(after)];
+	return [...new Set([...a.keys(), ...b.keys()])].filter(
+		(path) => a.get(path) !== b.get(path),
+	);
+}
+
 /**
  * @returns release: 本番へ出すか。reason があれば、候補なのに条件を満たさず止めたことを表す
  */
-export function decide({
-	pull,
-	owner,
-	mergeTree,
-	headTree,
-	statuses,
-	version,
-	tagExists,
-}) {
+export function decide({ pull, owner, changes, statuses, version, tagExists }) {
 	const isCandidate = pull?.labels.some(({ name }) => name === CANDIDATE_LABEL);
 	if (!isCandidate) return { release: false };
 
@@ -36,8 +45,10 @@ export function decide({
 	if (demo?.state !== "success") {
 		return stop("マージした内容は、デモへのデプロイが成功していません。");
 	}
-	if (mergeTree !== headTree) {
-		return stop("マージ後の内容が、デモで試した内容と違います。");
+	if (changes.length > 0) {
+		return stop(
+			`マージ後の内容が、デモで試した内容と違います: ${changes.slice(0, 5).join(", ")}`,
+		);
 	}
 	if (!/^\d{4}\.\d{1,2}\.\d+$/.test(version)) {
 		return stop(
@@ -68,15 +79,19 @@ function main() {
 	let result = { release: false };
 	let version = "";
 	if (pull) {
-		const treeOf = (commit) =>
-			api(`repos/${repo}/git/commits/${commit}`).tree.sha;
+		const treeOf = (commit) => {
+			const { tree, truncated } = api(
+				`repos/${repo}/git/trees/${commit}?recursive=1`,
+			);
+			if (truncated) throw new Error("ファイルが多すぎて比べられない");
+			return tree;
+		};
 		const file = api(`repos/${repo}/contents/package.json?ref=${sha}`);
 		version = JSON.parse(Buffer.from(file.content, "base64")).version;
 		result = decide({
 			pull,
 			owner: repo.split("/")[0],
-			mergeTree: treeOf(sha),
-			headTree: treeOf(pull.head.sha),
+			changes: changedFiles(treeOf(pull.head.sha), treeOf(sha)),
 			statuses: api(
 				`repos/${repo}/commits/${pull.head.sha}/statuses?per_page=100`,
 			),

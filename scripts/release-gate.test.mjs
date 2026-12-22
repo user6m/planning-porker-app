@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decide } from "./release-gate.mjs";
+import { changedFiles, decide } from "./release-gate.mjs";
 
 const bot = { login: "github-actions[bot]" };
 const ok = {
 	pull: { labels: [{ name: "auto-release" }], merged_by: { login: "owner" } },
 	owner: "owner",
-	mergeTree: "tree",
-	headTree: "tree",
+	changes: [],
 	statuses: [{ context: "demo", state: "success", creator: bot }],
 	version: "2026.12.0",
 	tagExists: false,
@@ -36,7 +35,7 @@ for (const [name, change] of Object.entries({
 			{ context: "demo", state: "success", creator: { login: "owner" } },
 		],
 	},
-	デモと違う内容: { mergeTree: "other" },
+	デモと違う内容: { changes: ["src/index.ts"] },
 	CalVerでない: { version: "1.0" },
 	リリース済み: { tagExists: true },
 })) {
@@ -46,3 +45,24 @@ for (const [name, change] of Object.entries({
 		assert.ok(result.reason);
 	});
 }
+
+test("文書と .claude/ だけの違いは、デモとの違いに数えない", () => {
+	const file = (path, sha) => ({ type: "blob", mode: "100644", path, sha });
+	const before = [
+		file("src/a.ts", "1"),
+		file("docs/a.md", "1"),
+		file("x", "1"),
+	];
+	const after = [
+		file("src/a.ts", "2"),
+		file("docs/a.md", "2"),
+		file("README.md", "1"),
+		file(".claude/skills/a.md", "1"),
+		file("public/b.md", "1"),
+	];
+	assert.deepEqual(changedFiles(before, after).sort(), [
+		"public/b.md",
+		"src/a.ts",
+		"x",
+	]);
+});

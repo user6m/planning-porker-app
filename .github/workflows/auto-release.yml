@@ -17,12 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
       statuses: read
     outputs:
       release: ${{ steps.gate.outputs.release }}
       version: ${{ steps.gate.outputs.version }}
       pr: ${{ steps.gate.outputs.pr }}
+      reason: ${{ steps.gate.outputs.reason }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -33,15 +34,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release-gate.mjs
 
-      - name: Report why the release was stopped
+      - name: Stop if the candidate is not releasable
         if: steps.gate.outputs.reason != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ steps.gate.outputs.pr }}
-          REASON: ${{ steps.gate.outputs.reason }}
-        run: |
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "本番リリースを止めました。$REASON"
-          exit 1
+        run: exit 1
 
   test:
     needs: gate
@@ -57,7 +52,9 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-      issues: write
+    outputs:
+      deploy: ${{ steps.deploy.outcome }}
+      rollback: ${{ steps.rollback.outcome }}
     env:
       PRODUCTION_URL: https://planning-porker-app.te0.workers.dev/
       VERSION: ${{ needs.gate.outputs.version }}
@@ -114,18 +111,31 @@ jobs:
       - name: Tag and create GitHub Release
         run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
 
-      - name: Report failure
-        if: failure()
+  # 次の夜間セッションは、このIssueを見て復旧を最優先にする
+  report:
+    needs: [gate, test, release]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           PR: ${{ needs.gate.outputs.pr }}
-          ROLLBACK: ${{ steps.rollback.outcome }}
+          VERSION: ${{ needs.gate.outputs.version }}
+          REASON: ${{ needs.gate.outputs.reason }}
+          DEPLOY: ${{ needs.release.outputs.deploy }}
+          ROLLBACK: ${{ needs.release.outputs.rollback }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          case "$ROLLBACK" in
-            success) state="直前のバージョンへ戻し、動作を確認しました。" ;;
-            failure) state="**直前のバージョンへ戻せていない可能性があります。すぐに確認してください。**" ;;
-            *) state="ロールバックは行っていません。本番の状態を確認してください。" ;;
+          case "$ROLLBACK:$DEPLOY" in
+            success:*) state="直前のバージョンへ戻し、動作を確認しました。" ;;
+            failure:*) state="**直前のバージョンへ戻せていない可能性があります。すぐに確認してください。**" ;;
+            *:success) state="本番は新しいバージョンで動いていますが、タグとGitHub Releaseを作れませんでした。" ;;
+            *) state="本番へは出していません。" ;;
           esac
           gh label create release-failed --color B60205 --description "本番リリースの失敗" --force
-          gh issue create --title "v$VERSION の本番リリースに失敗" --label bug --label release-failed \
-            --body "$(printf '%s\n\n- 候補PR: #%s\n- 実行記録: %s\n' "$state" "$PR" "$RUN_URL")"
+          gh issue create --title "v$VERSION の本番リリースが止まりました" --label release-failed \
+            --body "$(printf '%s\n\n%s\n\n- 候補PR: #%s\n- 実行記録: %s\n' "$state" "$REASON" "$PR" "$RUN_URL")"

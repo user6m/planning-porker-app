@@ -5,4 +5,5 @@ dist
 worker-configuration.d.ts
 *.log
 .playwright-mcp
+.auto-dev
 .DS_Store

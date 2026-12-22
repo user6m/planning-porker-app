@@ -39,6 +39,9 @@ pnpm cf-typegen    # wrangler.jsonc からBindingsの型を生成
 ```
 
 コードを変更したら、コミット前に `pnpm typecheck` / `pnpm lint` / `pnpm build` / `pnpm test` を通すこと。
+`scripts/` か `.claude/` のスクリプトを変えたら `pnpm test:scripts` も通すこと。
+
+PRはdraftで作り、[`pr-review` スキル](.claude/skills/pr-review/SKILL.md)のレビューで新しい指摘がなくなってからオープンし、オーナーにレビューを依頼すること。
 
 ## ローカル開発時のシークレット
 

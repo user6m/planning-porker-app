@@ -17,8 +17,21 @@
 					{
 						"type": "command",
 						"command": "node",
-						"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/block-release.mjs"],
+						"args": [
+							"${CLAUDE_PROJECT_DIR}/.claude/hooks/block-release.mjs"
+						],
 						"timeout": 10
+					}
+				]
+			}
+		],
+		"SessionStart": [
+			{
+				"matcher": "compact",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "cat \"$CLAUDE_PROJECT_DIR\"/.auto-dev/state.json 2>/dev/null || true"
 					}
 				]
 			}
