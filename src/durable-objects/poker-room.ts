@@ -13,6 +13,8 @@ interface StoredRoom {
 	roomName: string;
 	revealed: boolean;
 	participants: Record<string, Participant>;
+	/** 導入前に保存された部屋には無いので、読むときは `?? 0` で扱う */
+	round?: number;
 	/** タイマー導入前に保存された部屋には無いので、読むときは `?? null` で扱う */
 	timer?: { durationMs: number; endsAt: number } | null;
 }
@@ -128,6 +130,10 @@ export class PokerRoom extends DurableObject<Bindings> {
 				break;
 			}
 			case "vote": {
+				if (message.round !== undefined && message.round !== this.round) {
+					this.sendState(ws);
+					return;
+				}
 				if (this.room.revealed) {
 					this.send(ws, { type: "error", code: "vote_after_reveal" });
 					return;
@@ -146,6 +152,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 			}
 			case "reset": {
 				this.room.revealed = false;
+				this.room.round = this.round + 1;
 				this.room.timer = null;
 				for (const p of Object.values(this.room.participants)) p.vote = null;
 				break;
@@ -220,11 +227,16 @@ export class PokerRoom extends DurableObject<Bindings> {
 		await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
 	}
 
+	private get round(): number {
+		return this.room.round ?? 0;
+	}
+
 	private toPublicState(): RoomState {
 		const timer = this.room.timer ?? null;
 		return {
 			roomId: this.ctx.id.toString(),
 			roomName: this.room.roomName,
+			round: this.round,
 			revealed: this.room.revealed,
 			participants: Object.values(this.room.participants).map((p) => ({
 				id: p.id,
@@ -245,13 +257,13 @@ export class PokerRoom extends DurableObject<Bindings> {
 	}
 
 	private broadcastState(): void {
-		const message: ServerMessage = {
-			type: "state",
-			state: this.toPublicState(),
-		};
-		const payload = JSON.stringify(message);
-		for (const ws of this.ctx.getWebSockets()) {
-			ws.send(payload);
-		}
+		const state = this.toPublicState();
+		for (const ws of this.ctx.getWebSockets()) this.sendState(ws, state);
+	}
+
+	private sendState(ws: WebSocket, state = this.toPublicState()): void {
+		const userId = this.ctx.getTags(ws)[0];
+		const myVote = (userId && this.room.participants[userId]?.vote) || null;
+		this.send(ws, { type: "state", state, myVote });
 	}
 }

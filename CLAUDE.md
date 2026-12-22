@@ -111,6 +111,8 @@ src/
     app.tsx                   # ルーム画面のエントリ（.page-room の data-* を読んで RoomApp を render）
     room.tsx                  # ルーム画面のコンポーネント群
     use-room-socket.ts        # WebSocket 接続・再接続・join を担う hook
+    hand.tsx                  # 手札と、自分の票の状況を伝える文
+    my-vote.ts                # 手元で選んだカードと、部屋に記録された自分の票の突き合わせ（DOMに依存しない）
     corner-controls.tsx       # 右上の言語・テーマメニュー（ThemeMenu の描画と両メニューの開閉）
     locale.ts                 # <html lang> から表示言語を読み取り、文言 `t` を公開する
     tsconfig.json             # ブラウザ用 tsconfig（DOM lib + jsxImportSource: hono/jsx/dom）
@@ -123,6 +125,7 @@ docs/
   AUTO_RELEASE.md             # 毎日の自動開発・承認・リリースの手順（導入前）
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
+  my-vote.test.ts
   poker-room.test.ts
   session.test.ts
   views.test.ts               # ルート経由でレンダリング結果を検証
