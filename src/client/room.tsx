@@ -1,11 +1,11 @@
 import type { Child, FC } from "hono/jsx/dom";
 import { useLayoutEffect, useMemo, useRef, useState } from "hono/jsx/dom";
 import { type RoomState, TIMER_PRESETS_SEC } from "../types";
-import { averageVote, formatAverage } from "../vote-stats";
 import { Hand } from "./hand";
 import { t } from "./locale";
 import { RoomQrCode } from "./qr-code";
 import { useRoomSocket } from "./use-room-socket";
+import { VoteResultSummary } from "./vote-result";
 
 const RENAME_DEBOUNCE_MS = 400;
 const DEFAULT_NAME = t.guestFallback;
@@ -79,7 +79,10 @@ export const RoomApp: FC<{
 				revealed={state?.revealed ?? false}
 				userId={userId}
 			/>
-			{state?.revealed && <VoteSummary participants={state.participants} />}
+			<VoteResultSummary
+				participants={state?.revealed ? state.participants : null}
+				userId={userId}
+			/>
 			<section class="controls">
 				<Hand
 					revealed={state?.revealed ?? null}
@@ -197,7 +200,12 @@ const Participants: FC<{
 	revealed: boolean;
 	userId: string;
 }> = ({ participants, revealed, userId }) => (
-	<section class="participants" id="participants" aria-live="polite">
+	<section
+		class="participants"
+		id="participants"
+		// 公開後は票の数字だけが次々に読まれてしまうので、まとめ (VoteResultSummary) に任せる
+		aria-live={revealed ? "off" : "polite"}
+	>
 		{participants.map((p) => (
 			<ParticipantCard
 				key={p.id}
@@ -215,11 +223,15 @@ const ParticipantCard: FC<{
 	isMe: boolean;
 }> = ({ participant: p, revealed, isMe }) => {
 	const classes = ["participant"];
-	if (p.hasVoted) classes.push("voted");
+	// 観戦者の票は数えないので、公開後は投票済みの色を付けない
+	const uncounted = revealed && p.isSpectator;
+	if (p.hasVoted && !uncounted) classes.push("voted");
 	if (p.isSpectator) classes.push("spectator");
 
 	const slot = revealed
-		? (p.vote ?? (p.isSpectator ? "👀" : "-"))
+		? p.isSpectator
+			? `👀 ${p.vote ?? ""}`
+			: (p.vote ?? "-")
 		: p.hasVoted
 			? "✅"
 			: "";
@@ -229,20 +241,6 @@ const ParticipantCard: FC<{
 			<div class="name">{isMe ? t.room.me(p.name) : p.name}</div>
 			<div class="vote-slot">{slot}</div>
 		</div>
-	);
-};
-
-const VoteSummary: FC<{ participants: Participant[] }> = ({ participants }) => {
-	const average = averageVote(
-		participants.filter((p) => !p.isSpectator).map((p) => p.vote),
-	);
-	return (
-		<p id="vote-summary" class="vote-summary">
-			{t.room.average}{" "}
-			<strong id="vote-average">
-				{average === null ? "-" : formatAverage(average)}
-			</strong>
-		</p>
 	);
 };
 

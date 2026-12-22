@@ -64,6 +64,27 @@ export interface Messages {
 		reset: string;
 		/** 公開後に出す平均値のラベル。数値の票が無いときは値が "-" になる */
 		average: string;
+		/** 公開結果のまとめ */
+		result: {
+			noVoters: string;
+			noVotersHint: string;
+			oneVoter: string;
+			oneVoterHint: string;
+			noNumbers: string;
+			oneNumber: (card: string) => string;
+			split: string;
+			splitHint: string;
+			splitNeighbors: string;
+			splitNeighborsHint: string;
+			unanimous: string;
+			sameNumbers: (card: string) => string;
+			lowest: string;
+			highest: string;
+			nameSeparator: string;
+			notVoted: (count: number) => string;
+			picked: (card: string, count: number) => string;
+			spectatorVotes: (count: number) => string;
+		};
 		/** 手札のそばに出す、自分の票の状況 */
 		hand: {
 			label: string;
@@ -144,6 +165,26 @@ const ja: Messages = {
 		reveal: "公開する",
 		reset: "リセット",
 		average: "平均:",
+		result: {
+			noVoters: "投票する人がいません",
+			noVotersHint: "「観戦のみ」を外すと投票できます。",
+			oneVoter: "投票する人は1人だけです",
+			oneVoterHint: "ほかの人も投票すると比べられます。",
+			noNumbers: "数字の票はありません",
+			oneNumber: (card) => `数字の票は ${card} の1票だけ`,
+			split: "票が割れました",
+			splitHint: "両端の理由を聞いてみましょう。",
+			splitNeighbors: "隣り合うカードで割れました",
+			splitNeighborsHint: "それぞれの理由を聞いてみましょう。",
+			unanimous: "全員一致",
+			sameNumbers: (card) => `出た数字は、どれも ${card} です`,
+			lowest: "最小",
+			highest: "最大",
+			nameSeparator: "、",
+			notVoted: (count) => `未投票 ${count}人`,
+			picked: (card, count) => `「${card}」 ${count}人`,
+			spectatorVotes: (count) => `観戦者の${count}票は数えません`,
+		},
 		hand: {
 			label: "手札",
 			connecting: "接続しています…",
@@ -226,6 +267,27 @@ const en: Messages = {
 		reveal: "Reveal",
 		reset: "Reset",
 		average: "Average:",
+		result: {
+			noVoters: "No one here is voting",
+			noVotersHint: "Uncheck “Spectator only” to vote.",
+			oneVoter: "Only one person is voting",
+			oneVoterHint: "Once others vote, you can compare.",
+			noNumbers: "No number votes",
+			oneNumber: (card) => `Only one number vote: ${card}`,
+			split: "Votes are split",
+			splitHint: "Ask both ends for their reasons.",
+			splitNeighbors: "Split between neighboring cards",
+			splitNeighborsHint: "Ask each side for its reasons.",
+			unanimous: "Unanimous",
+			sameNumbers: (card) => `Every number vote is ${card}`,
+			lowest: "Lowest",
+			highest: "Highest",
+			nameSeparator: ", ",
+			notVoted: (count) => `${count} not voted`,
+			picked: (card, count) => `${count} picked ${card}`,
+			spectatorVotes: (count) =>
+				`${count} spectator ${count === 1 ? "vote" : "votes"} not counted`,
+		},
 		hand: {
 			label: "Your hand",
 			connecting: "Connecting…",

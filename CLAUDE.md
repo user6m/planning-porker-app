@@ -113,6 +113,7 @@ src/
     use-room-socket.ts        # WebSocket 接続・再接続・join を担う hook
     hand.tsx                  # 手札と、自分の票の状況を伝える文
     my-vote.ts                # 手元で選んだカードと、部屋に記録された自分の票の突き合わせ（DOMに依存しない）
+    vote-result.tsx           # 公開結果のまとめ（一致・割れ・両端の人）
     corner-controls.tsx       # 右上の言語・テーマメニュー（ThemeMenu の描画と両メニューの開閉）
     locale.ts                 # <html lang> から表示言語を読み取り、文言 `t` を公開する
     tsconfig.json             # ブラウザ用 tsconfig（DOM lib + jsxImportSource: hono/jsx/dom）
