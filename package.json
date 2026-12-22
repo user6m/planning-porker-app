@@ -27,7 +27,7 @@
 		"@types/node": "^26.6.6",
 		"concurrently": "^10.0.6",
 		"typescript": "^7.0.2",
-		"vite": "^8.3.5",
+		"vite": "^8.3.7",
 		"vitest": "^4.1.12",
 		"wrangler": "^4.155.0"
 	},
