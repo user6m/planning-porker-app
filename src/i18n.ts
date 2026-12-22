@@ -78,12 +78,14 @@ export interface Messages {
 			splitNeighborsHint: string;
 			unanimous: string;
 			sameNumbers: (card: string) => string;
+			sameNumbersLeft: (card: string) => string;
 			lowest: string;
 			highest: string;
 			nameSeparator: string;
 			notVoted: (count: number) => string;
 			picked: (card: string, count: number) => string;
 			spectatorVotes: (count: number) => string;
+			lostVotes: (count: number) => string;
 		};
 		/** 手札のそばに出す、自分の票の状況 */
 		hand: {
@@ -178,12 +180,14 @@ const ja: Messages = {
 			splitNeighborsHint: "それぞれの理由を聞いてみましょう。",
 			unanimous: "全員一致",
 			sameNumbers: (card) => `出た数字は、どれも ${card} です`,
+			sameNumbersLeft: (card) => `残っている数字は、どれも ${card} です`,
 			lowest: "最小",
 			highest: "最大",
 			nameSeparator: "、",
 			notVoted: (count) => `未投票 ${count}人`,
 			picked: (card, count) => `「${card}」 ${count}人`,
 			spectatorVotes: (count) => `観戦者の${count}票は数えません`,
+			lostVotes: (count) => `公開後に${count}票が抜けました`,
 		},
 		hand: {
 			label: "手札",
@@ -280,6 +284,7 @@ const en: Messages = {
 			splitNeighborsHint: "Ask each side for its reasons.",
 			unanimous: "Unanimous",
 			sameNumbers: (card) => `Every number vote is ${card}`,
+			sameNumbersLeft: (card) => `Every remaining number vote is ${card}`,
 			lowest: "Lowest",
 			highest: "Highest",
 			nameSeparator: ", ",
@@ -287,6 +292,8 @@ const en: Messages = {
 			picked: (card, count) => `${count} picked ${card}`,
 			spectatorVotes: (count) =>
 				`${count} spectator ${count === 1 ? "vote" : "votes"} not counted`,
+			lostVotes: (count) =>
+				`${count} ${count === 1 ? "vote" : "votes"} lost after the reveal`,
 		},
 		hand: {
 			label: "Your hand",

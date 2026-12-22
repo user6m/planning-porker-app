@@ -297,13 +297,13 @@ button.secondary {
 	margin-bottom: 2rem;
 }
 
-/* 公開中だけ参加者一覧と操作欄の間に出る。一覧の下余白を詰めて、出し入れで操作欄の位置が大きく跳ねないようにする */
 .vote-summary {
 	margin: 0;
 	font-size: 0.9rem;
 	line-height: 1.5;
 }
 
+/* 公開前は空のまま置かれるので、中身があるときだけ参加者一覧の下余白を詰める */
 .vote-summary:not(:empty) {
 	margin: -1.25rem 0 1.25rem;
 }
