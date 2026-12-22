@@ -31,7 +31,7 @@ export type VoteOutcome =
 	| { kind: "unanimous"; value: CardValue }
 	/** 数字は同じだが、未投票や「?」「☕」の人がいて、全員一致とは言えない */
 	| { kind: "sameNumbers"; value: CardValue }
-	/** 今ある数字は同じだが、公開後に抜けた票が違ったかもしれない */
+	/** 今ある数字は同じだが、公開時に数えた票がすべて残っているとは言えない */
 	| { kind: "sameNumbersLeft"; value: CardValue };
 
 export interface VoteResult {
@@ -44,16 +44,23 @@ export interface VoteResult {
 	lostVotes: number;
 }
 
+/** 公開時に数えた票の、その後 */
+export interface VotesSinceReveal {
+	/** すべて今も数えているか。公開の瞬間を見ていない画面では分からないので false */
+	allCounted: boolean;
+	/** 退出や再読み込みで抜けた票の数。観戦に替えた人の票は spectatorVotes で伝えるので含めない */
+	lost: number;
+}
+
 /**
  * 公開結果のまとめ。観戦者の票は、件数だけ数えて結果には含めない。
- * lostVotes は、公開した後に退出や再読み込みで抜けた票の数。公開の瞬間を見ていない画面では分からないので null。
- * 抜けた票は違う数字だったかもしれないので、0 と分かっているときだけ全員一致と言う。
+ * 数えなくなった票は違う数字だったかもしれないので、すべて残っているときだけ全員一致と言う。
  */
 export function voteResult(
 	participants: ReadonlyArray<
 		Pick<RoomState["participants"][number], "vote" | "isSpectator">
 	>,
-	lostVotes: number | null,
+	sinceReveal: VotesSinceReveal,
 ): VoteResult {
 	const votes = participants.filter((p) => !p.isSpectator).map((p) => p.vote);
 	const count = (value: CardValue | null) =>
@@ -61,11 +68,11 @@ export function voteResult(
 	const outcome = voteOutcome(votes);
 	return {
 		outcome:
-			lostVotes !== 0 &&
+			!sinceReveal.allCounted &&
 			(outcome.kind === "unanimous" || outcome.kind === "sameNumbers")
 				? { kind: "sameNumbersLeft", value: outcome.value }
 				: outcome,
-		lostVotes: lostVotes ?? 0,
+		lostVotes: sinceReveal.lost,
 		average: averageVote(votes),
 		notVoted: count(null),
 		unsure: count("?"),
