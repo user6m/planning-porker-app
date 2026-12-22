@@ -116,6 +116,7 @@ vite.config.ts                # ブラウザ側バンドルの設定
 docs/
   SESSION.md                  # セッション/Durable Objects実装の解説（学習用）
   AUTO_RELEASE.md             # 毎日の自動開発・承認・リリースの手順（導入前）
+  AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
   poker-room.test.ts
   session.test.ts
