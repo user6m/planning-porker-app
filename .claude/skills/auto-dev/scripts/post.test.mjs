@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { format } from "./post.mjs";
+import { format, target } from "./post.mjs";
 
 test("先頭のロール名、目印、署名が必ず付く", () => {
 	const text = format("designer", "賛成です。\n");
@@ -12,4 +12,13 @@ test("先頭のロール名、目印、署名が必ず付く", () => {
 test("知らない役と空の本文は投稿しない", () => {
 	assert.throws(() => format("toString", "x"));
 	assert.throws(() => format("chair", " "));
+});
+
+test("行を指定すると、その行へのコメントになる", () => {
+	assert.equal(target("5").path, "issues/5/comments");
+	assert.deepEqual(target("5", "src/a.ts:12", "abc"), {
+		path: "pulls/5/comments",
+		fields: { path: "src/a.ts", line: 12, side: "RIGHT", commit_id: "abc" },
+	});
+	assert.throws(() => target("5", "src/a.ts", "abc"));
 });
