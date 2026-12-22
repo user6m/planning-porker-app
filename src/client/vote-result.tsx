@@ -127,7 +127,7 @@ const End: FC<{
 		<span class="summary-names">
 			{people.map(({ id, name }, i) => (
 				<span key={id}>
-					{name}
+					<bdi>{name}</bdi>
 					{i < people.length - 1 && t.room.result.nameSeparator}
 				</span>
 			))}

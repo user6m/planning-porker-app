@@ -415,6 +415,11 @@ button.secondary {
 	white-space: pre-wrap;
 }
 
+/* 改行を含む名前で、欄が縦に伸びたり、偽の行が足されたりするのを防ぐ */
+.summary-names bdi {
+	white-space: normal;
+}
+
 .summary-counts {
 	display: flex;
 	flex-wrap: wrap;
