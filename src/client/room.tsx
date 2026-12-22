@@ -79,11 +79,7 @@ export const RoomApp: FC<{
 				revealed={state?.revealed ?? false}
 				userId={userId}
 			/>
-			<VoteResultSummary
-				participants={state?.revealed ? state.participants : null}
-				round={state?.round ?? 0}
-				userId={userId}
-			/>
+			<VoteResultSummary state={state} userId={userId} />
 			<section class="controls">
 				<Hand
 					revealed={state?.revealed ?? null}

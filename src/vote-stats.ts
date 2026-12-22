@@ -29,8 +29,10 @@ export type VoteOutcome =
 	/** neighbors は、手札で隣り合う2枚に割れたか */
 	| { kind: "split"; min: CardValue; max: CardValue; neighbors: boolean }
 	| { kind: "unanimous"; value: CardValue }
-	/** 数字は同じだが、未投票や「?」「☕」の人、消えた票があって、全員一致とは言えない */
-	| { kind: "sameNumbers"; value: CardValue };
+	/** 数字は同じだが、未投票や「?」「☕」の人がいて、全員一致とは言えない */
+	| { kind: "sameNumbers"; value: CardValue }
+	/** 今ある数字は同じだが、公開後に抜けた票が違ったかもしれない */
+	| { kind: "sameNumbersLeft"; value: CardValue };
 
 export interface VoteResult {
 	outcome: VoteOutcome;
@@ -44,14 +46,14 @@ export interface VoteResult {
 
 /**
  * 公開結果のまとめ。観戦者の票は、件数だけ数えて結果には含めない。
- * lostVotes は、公開した後に退出や再読み込みで消えた票の数。残りが同じ数字でも、
- * 消えた票は違ったかもしれないので、全員一致とは言わない。
+ * lostVotes は、公開した後に退出や再読み込みで抜けた票の数。公開の瞬間を見ていない画面では分からないので null。
+ * 抜けた票は違う数字だったかもしれないので、0 と分かっているときだけ全員一致と言う。
  */
 export function voteResult(
 	participants: ReadonlyArray<
 		Pick<RoomState["participants"][number], "vote" | "isSpectator">
 	>,
-	lostVotes = 0,
+	lostVotes: number | null,
 ): VoteResult {
 	const votes = participants.filter((p) => !p.isSpectator).map((p) => p.vote);
 	const count = (value: CardValue | null) =>
@@ -59,10 +61,11 @@ export function voteResult(
 	const outcome = voteOutcome(votes);
 	return {
 		outcome:
-			lostVotes > 0 && outcome.kind === "unanimous"
-				? { kind: "sameNumbers", value: outcome.value }
+			lostVotes !== 0 &&
+			(outcome.kind === "unanimous" || outcome.kind === "sameNumbers")
+				? { kind: "sameNumbersLeft", value: outcome.value }
 				: outcome,
-		lostVotes,
+		lostVotes: lostVotes ?? 0,
 		average: averageVote(votes),
 		notVoted: count(null),
 		unsure: count("?"),
@@ -70,6 +73,28 @@ export function voteResult(
 		spectatorVotes: participants.filter((p) => p.isSpectator && p.vote !== null)
 			.length,
 	};
+}
+
+type Voter = Pick<
+	RoomState["participants"][number],
+	"id" | "vote" | "isSpectator"
+>;
+
+/** 票が結果に数えられる人のid */
+export function voterIds(participants: ReadonlyArray<Voter>): string[] {
+	return participants
+		.filter((p) => !p.isSpectator && p.vote !== null)
+		.map((p) => p.id);
+}
+
+/** 公開時に投票していた人のうち、退出や再読み込みで票がなくなった人数。観戦に替えただけの人は含めない */
+export function countLostVotes(
+	voterIdsAtReveal: ReadonlyArray<string>,
+	participants: ReadonlyArray<Voter>,
+): number {
+	return voterIdsAtReveal.filter(
+		(id) => !participants.some((p) => p.id === id && p.vote !== null),
+	).length;
 }
 
 function voteOutcome(votes: ReadonlyArray<CardValue | null>): VoteOutcome {
