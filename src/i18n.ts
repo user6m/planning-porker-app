@@ -284,7 +284,7 @@ const en: Messages = {
 			splitNeighborsHint: "Ask each side for its reasons.",
 			unanimous: "Unanimous",
 			sameNumbers: (card) => `Every number vote is ${card}`,
-			sameNumbersLeft: (card) => `Every remaining number vote is ${card}`,
+			sameNumbersLeft: (card) => `Every number left is ${card}`,
 			lowest: "Lowest",
 			highest: "Highest",
 			nameSeparator: ", ",
@@ -293,7 +293,7 @@ const en: Messages = {
 			spectatorVotes: (count) =>
 				`${count} spectator ${count === 1 ? "vote" : "votes"} not counted`,
 			lostVotes: (count) =>
-				`${count} ${count === 1 ? "vote" : "votes"} lost after the reveal`,
+				`${count} ${count === 1 ? "vote" : "votes"} removed after the reveal`,
 		},
 		hand: {
 			label: "Your hand",

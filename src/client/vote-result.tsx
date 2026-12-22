@@ -5,37 +5,44 @@
 import type { FC } from "hono/jsx/dom";
 import { useRef } from "hono/jsx/dom";
 import type { CardValue, RoomState } from "../types";
-import { formatAverage, type VoteResult, voteResult } from "../vote-stats";
+import {
+	countLostVotes,
+	formatAverage,
+	type VoteOutcome,
+	type VoteResult,
+	voteResult,
+	voterIds,
+} from "../vote-stats";
 import { t } from "./locale";
 
 type Participant = RoomState["participants"][number];
 
-interface VoteResultProps {
-	/** 公開前は null */
-	participants: Participant[] | null;
-	round: number;
-	userId: string;
-}
-
-/** 公開後に減った票の数。退出した人の票は残さない方針なので、この画面が最初に見た数とだけ比べる */
-function useLostVotes(participants: Participant[] | null, round: number) {
-	const first = useRef<{ round: number; votes: number } | null>(null);
-	if (!participants) {
-		first.current = null;
-		return 0;
+/**
+ * 公開を見届けたか (見ていなければ null) と、その後に抜けた票の数。
+ * 退出した人の名前と票は残さず、公開時に投票していた人のidだけを画面が覚える。
+ */
+function useLostVotes(state: RoomState | null): number | null {
+	const openRound = useRef<number | null>(null);
+	const atReveal = useRef<{ round: number; voterIds: string[] } | null>(null);
+	if (!state) return null;
+	const { round, revealed, participants } = state;
+	if (!revealed) {
+		openRound.current = round;
+		return null;
 	}
-	const votes = participants.filter((p) => p.vote !== null).length;
-	if (first.current?.round !== round) first.current = { round, votes };
-	return Math.max(0, first.current.votes - votes);
+	if (openRound.current !== round) return null;
+	if (atReveal.current?.round !== round) {
+		atReveal.current = { round, voterIds: voterIds(participants) };
+	}
+	return countLostVotes(atReveal.current.voterIds, participants);
 }
 
 /** 公開前も空の領域を置いておく。文と同時に領域を足すと、読み上げられないことがある */
-export const VoteResultSummary: FC<VoteResultProps> = ({
-	participants,
-	round,
-	userId,
-}) => {
-	const lostVotes = useLostVotes(participants, round);
+export const VoteResultSummary: FC<{
+	state: RoomState | null;
+	userId: string;
+}> = ({ state, userId }) => {
+	const lostVotes = useLostVotes(state);
 	return (
 		<section
 			id="vote-summary"
@@ -44,10 +51,10 @@ export const VoteResultSummary: FC<VoteResultProps> = ({
 			// 改名のたびに全文が読み直されるのを防ぐ
 			aria-atomic="false"
 		>
-			{participants && (
+			{state?.revealed && (
 				<Summary
-					result={voteResult(participants, lostVotes)}
-					participants={participants}
+					result={voteResult(state.participants, lostVotes)}
+					participants={state.participants}
 					userId={userId}
 				/>
 			)}
@@ -63,7 +70,7 @@ const Summary: FC<{
 	const text = t.room.result;
 	const { outcome, average } = result;
 	const unanimous = outcome.kind === "unanimous";
-	const [verdict, hint] = verdictText(result);
+	const [verdict, hint] = verdictText(outcome);
 	const namesOf = (value: CardValue) =>
 		participants
 			.filter((p) => !p.isSpectator && p.vote === value)
@@ -106,10 +113,7 @@ const Summary: FC<{
 	);
 };
 
-function verdictText({
-	outcome,
-	lostVotes,
-}: VoteResult): [verdict: string, hint?: string] {
+function verdictText(outcome: VoteOutcome): [verdict: string, hint?: string] {
 	const text = t.room.result;
 	switch (outcome.kind) {
 		case "noVoters":
@@ -127,11 +131,9 @@ function verdictText({
 		case "unanimous":
 			return [text.unanimous];
 		case "sameNumbers":
-			return [
-				lostVotes > 0
-					? text.sameNumbersLeft(outcome.value)
-					: text.sameNumbers(outcome.value),
-			];
+			return [text.sameNumbers(outcome.value)];
+		case "sameNumbersLeft":
+			return [text.sameNumbersLeft(outcome.value)];
 	}
 }
 

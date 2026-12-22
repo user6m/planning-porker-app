@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { CardValue } from "../src/types";
-import { averageVote, formatAverage, voteResult } from "../src/vote-stats";
+import {
+	averageVote,
+	countLostVotes,
+	formatAverage,
+	voteResult,
+	voterIds,
+} from "../src/vote-stats";
 
 describe("averageVote", () => {
 	it("数値カードの平均を返す", () => {
@@ -32,7 +38,7 @@ describe("formatAverage", () => {
 describe("voteResult", () => {
 	const voter = (vote: CardValue | null) => ({ vote, isSpectator: false });
 	const outcome = (...votes: (CardValue | null)[]) =>
-		voteResult(votes.map(voter)).outcome;
+		voteResult(votes.map(voter), 0).outcome;
 
 	it("2人以上の全員が同じ数字を出したときだけ全員一致とする", () => {
 		expect(outcome("5", "5")).toEqual({ kind: "unanimous", value: "5" });
@@ -62,12 +68,15 @@ describe("voteResult", () => {
 	});
 
 	it("観戦者の票は結果に含めず、件数だけ数える", () => {
-		const result = voteResult([
-			voter("5"),
-			voter("5"),
-			{ vote: "13", isSpectator: true },
-			{ vote: null, isSpectator: true },
-		]);
+		const result = voteResult(
+			[
+				voter("5"),
+				voter("5"),
+				{ vote: "13", isSpectator: true },
+				{ vote: null, isSpectator: true },
+			],
+			0,
+		);
 		expect(result).toMatchObject({
 			outcome: { kind: "unanimous", value: "5" },
 			average: 5,
@@ -78,22 +87,47 @@ describe("voteResult", () => {
 
 	it("数字以外の票と未投票の人数を数える", () => {
 		expect(
-			voteResult([
-				voter("3"),
-				voter("?"),
-				voter("?"),
-				voter("☕"),
-				voter(null),
-			]),
+			voteResult(
+				[voter("3"), voter("?"), voter("?"), voter("☕"), voter(null)],
+				0,
+			),
 		).toMatchObject({ notVoted: 1, unsure: 2, coffee: 1 });
 	});
 
-	it("公開後に票が消えていたら、残りが同じ数字でも全員一致としない", () => {
+	it("公開後に票が抜けたか、抜けたか分からないときは、全員一致としない", () => {
 		const left = [voter("3"), voter("3")];
 		expect(voteResult(left, 1)).toMatchObject({
-			outcome: { kind: "sameNumbers", value: "3" },
+			outcome: { kind: "sameNumbersLeft", value: "3" },
 			lostVotes: 1,
 		});
+		expect(voteResult(left, null).outcome.kind).toBe("sameNumbersLeft");
 		expect(voteResult(left, 0).outcome.kind).toBe("unanimous");
+	});
+});
+
+describe("countLostVotes", () => {
+	const person = (id: string, vote: CardValue | null, isSpectator = false) => ({
+		id,
+		vote,
+		isSpectator,
+	});
+	const atReveal = voterIds([
+		person("a", "5"),
+		person("b", "13"),
+		person("c", null),
+		person("d", "8", true),
+	]);
+
+	it("退出した人と、票が消えた人を数える", () => {
+		expect(countLostVotes(atReveal, [person("a", "5")])).toBe(1);
+		expect(
+			countLostVotes(atReveal, [person("a", null), person("b", "13")]),
+		).toBe(1);
+	});
+
+	it("観戦者や未投票の人が抜けても、観戦に替えただけでも数えない", () => {
+		expect(
+			countLostVotes(atReveal, [person("a", "5"), person("b", "13", true)]),
+		).toBe(0);
 	});
 });
