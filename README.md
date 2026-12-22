@@ -117,7 +117,10 @@ GitHub Actionsで以下を自動化しています。ワークフローはCIと�
 - **普段のリリース**（[`.github/workflows/auto-release.yml`](.github/workflows/auto-release.yml)）: `auto-release` ラベル付きのPRをオーナーがマージすると、本番デプロイ、動作確認、タグとGitHub Releaseの作成まで行う（[手順](docs/AUTO_RELEASE.md)）
 - **緊急用の手動リリース**（[`.github/workflows/release.yml`](.github/workflows/release.yml)。Actionsタブから手動で "Run workflow" を実行）: 上記CIと同じチェックを再度実行した上で、`pnpm build` でブラウザ側バンドルを生成し、`wrangler deploy --minify` で本番デプロイ
 
-`auto-release` ラベルのないPRは、マージしてもデプロイされません。手動でリリースするときは、
+`auto-release` ラベルのないPRは、マージしてもデプロイされません。
+候補が承認待ちの間は、文書と `.claude/` 以外を変えるPRを先にマージしないでください。デモで試した内容とずれて、リリースが止まります（マージしたら、候補に `main` を取り込んでデモをやり直します）。
+
+手動でリリースするときは、
 `.github/workflows/release.yml` を選び、対象ブランチ（通常は`main`）を指定して手動で実行してください
 （GitHubリポジトリの Actions タブ → Release → Run workflow）。
 

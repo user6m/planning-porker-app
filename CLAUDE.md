@@ -73,6 +73,8 @@ SESSION_SECRET=dev-only-secret-change-me
 バージョンは候補PRの `package.json` に含める。手順は [docs/AUTO_RELEASE.md](docs/AUTO_RELEASE.md) を参照。
 
 `auto-release` ラベルのないPRは、マージしてもデプロイされない。次の候補と一緒に本番へ出る。
+候補が承認待ちの間は、文書と `.claude/` 以外を変えるPRを先にマージしない。デモで試した内容とずれて、リリースが止まる
+（マージしたら、候補に `main` を取り込んでデモをやり直す）。
 
 ### 手動のリリース（緊急用）
 
@@ -82,7 +84,7 @@ GitHubリポジトリの Actions タブから `Release` ワークフローを手
 
 CI (`.github/workflows/ci.yml`) はtypecheck/lint/build/testのみを行い、PR作成時やmainへのpush時に実行される
 （実体は `.github/workflows/test.yml` の再利用ワークフローで、後述の `Release` ワークフローの `deploy` ジョブ前チェックとも共有している）。
-デプロイとリリースにまつわるジョブは別ワークフロー `Release` (`.github/workflows/release.yml`) に分離してあり、
+手動リリースのジョブは別ワークフロー `Release` (`.github/workflows/release.yml`) に分離してあり、
 `workflow_dispatch`（`deploy` ジョブ）と、リリースPRがマージされた時の `pull_request: closed`（`release-tag` ジョブ）でのみ動く
 （通常のPR作成・更新時にはこのワークフローは起動しないため、Checks一覧にも出てこない）。
 
