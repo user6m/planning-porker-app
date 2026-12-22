@@ -1,0 +1,131 @@
+name: Auto release
+
+# `auto-release` ラベルの付いたPRをオーナーがマージしたら、本番へリリースする (docs/AUTO_RELEASE.md)。
+# それ以外のマージでは gate だけが動いて終わる。手動でのリリースは release.yml を使う。
+#
+# pull_request: closed ではなく push で受けるのは、production 環境をデプロイ元 main だけに
+# 制限できるようにするため (pull_request では github.ref が main になるとは限らない)。
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: read
+    outputs:
+      release: ${{ steps.gate.outputs.release }}
+      version: ${{ steps.gate.outputs.version }}
+      pr: ${{ steps.gate.outputs.pr }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Decide whether to release
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-gate.mjs
+
+      - name: Report why the release was stopped
+        if: steps.gate.outputs.reason != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.gate.outputs.pr }}
+          REASON: ${{ steps.gate.outputs.reason }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "本番リリースを止めました。$REASON"
+          exit 1
+
+  test:
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: [gate, test]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      issues: write
+    env:
+      PRODUCTION_URL: https://planning-porker-app.te0.workers.dev/
+      VERSION: ${{ needs.gate.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Remember the current production version
+        id: previous
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          id=$(pnpm exec wrangler deployments status --env="" --json | jq -er '.versions | max_by(.percentage) | .version_id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy --minify --env="" --message "v$VERSION"
+
+      - name: Smoke test
+        id: smoke
+        run: node scripts/smoke.mjs "$PRODUCTION_URL" "$VERSION"
+
+      - name: Roll back
+        id: rollback
+        if: failure() && (steps.deploy.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS: ${{ steps.previous.outputs.id }}
+        run: |
+          pnpm exec wrangler rollback "$PREVIOUS" --env="" --yes --message "v$VERSION の動作確認に失敗"
+          node scripts/smoke.mjs "$PRODUCTION_URL"
+
+      - name: Tag and create GitHub Release
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+
+      - name: Report failure
+        if: failure()
+        env:
+          PR: ${{ needs.gate.outputs.pr }}
+          ROLLBACK: ${{ steps.rollback.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$ROLLBACK" in
+            success) state="直前のバージョンへ戻し、動作を確認しました。" ;;
+            failure) state="**直前のバージョンへ戻せていない可能性があります。すぐに確認してください。**" ;;
+            *) state="ロールバックは行っていません。本番の状態を確認してください。" ;;
+          esac
+          gh label create release-failed --color B60205 --description "本番リリースの失敗" --force
+          gh issue create --title "v$VERSION の本番リリースに失敗" --label bug --label release-failed \
+            --body "$(printf '%s\n\n- 候補PR: #%s\n- 実行記録: %s\n' "$state" "$PR" "$RUN_URL")"

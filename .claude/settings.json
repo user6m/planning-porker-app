@@ -1,0 +1,27 @@
+{
+	"$schema": "https://json.schemastore.org/claude-code-settings.json",
+	"permissions": {
+		"deny": [
+			"Bash(gh pr merge *)",
+			"Bash(pnpm deploy *)",
+			"Bash(pnpm run deploy *)",
+			"mcp__github__merge_pull_request",
+			"mcp__github__enable_pr_auto_merge"
+		]
+	},
+	"hooks": {
+		"PreToolUse": [
+			{
+				"matcher": "Bash|mcp__.*(merge_pull_request|auto_merge).*",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node",
+						"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/block-release.mjs"],
+						"timeout": 10
+					}
+				]
+			}
+		]
+	}
+}

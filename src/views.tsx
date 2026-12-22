@@ -49,8 +49,13 @@ const LangMenu: FC<{ locale: Locale; path: string }> = ({ locale, path }) => {
 };
 
 const Layout: FC<
-	PropsWithChildren<{ title: string; locale: Locale; path: string }>
-> = ({ title, locale, path, children }) => {
+	PropsWithChildren<{
+		title: string;
+		locale: Locale;
+		path: string;
+		demo: boolean;
+	}>
+> = ({ title, locale, path, demo, children }) => {
 	const t = messagesFor(locale);
 	return (
 		<html lang={t.htmlLang}>
@@ -62,6 +67,7 @@ const Layout: FC<
 				{THEME_INIT_SCRIPT}
 			</head>
 			<body>
+				{demo ? <p class="demo-banner">{t.demoBanner(pkg.version)}</p> : null}
 				<div class="corner-controls">
 					<LangMenu locale={locale} path={path} />
 					{/* corner-controls.js の ThemeMenu がこの中身を置き換える。中のボタンは JS 実行前の見た目用 */}
@@ -83,9 +89,15 @@ const Layout: FC<
 };
 
 // hono/jsx は DOCTYPE を出力しないので、公式ドキュメントどおり html`` でラップして付ける
-function page(locale: Locale, path: string, title: string, body: Child) {
+function page(
+	locale: Locale,
+	demo: boolean,
+	path: string,
+	title: string,
+	body: Child,
+) {
 	return html`<!doctype html>${(
-		<Layout title={title} locale={locale} path={path}>
+		<Layout title={title} locale={locale} path={path} demo={demo}>
 			{body}
 		</Layout>
 	)}`;
@@ -200,6 +212,7 @@ const RoomPage: FC<{ roomId: string; session: UserSession }> = ({
 
 export function renderHome(
 	locale: Locale,
+	demo: boolean,
 	session: UserSession,
 	recentRooms: RecentRoom[],
 	defaultRoomName: string,
@@ -207,6 +220,7 @@ export function renderHome(
 ) {
 	return page(
 		locale,
+		demo,
 		"/",
 		messagesFor(locale).appName,
 		<HomePage
@@ -221,11 +235,13 @@ export function renderHome(
 
 export function renderRoom(
 	locale: Locale,
+	demo: boolean,
 	roomId: string,
 	session: UserSession,
 ) {
 	return page(
 		locale,
+		demo,
 		`/rooms/${roomId}`,
 		messagesFor(locale).room.pageTitle(roomId),
 		<RoomPage roomId={roomId} session={session} />,

@@ -10,6 +10,7 @@
 		"deploy": "vite build && wrangler deploy --minify",
 		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src/client/tsconfig.json",
 		"test": "vitest run",
+		"test:scripts": "node --test \"scripts/*.test.mjs\" \".claude/hooks/*.test.mjs\"",
 		"test:watch": "vitest",
 		"lint": "biome check",
 		"fix": "biome check --write",

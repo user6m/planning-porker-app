@@ -444,6 +444,15 @@ button.secondary {
 	font-size: 0.85rem;
 }
 
+.demo-banner {
+	margin: 0;
+	padding: 0.4rem 1.25rem;
+	background: var(--accent);
+	color: var(--accent-fg);
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
 .app-footer {
 	text-align: center;
 	color: var(--muted);
