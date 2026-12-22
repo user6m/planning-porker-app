@@ -262,7 +262,7 @@ GitHub Actionsが自動で判定する。デプロイ前に不合格なら本番
 | 全面的な変更は、小さな改善で届かない理由があるときに選ぶ | 大きな提案 | [NN/g: Radical vs. Incremental Redesign](https://www.nngroup.com/articles/radical-incremental-redesign/) ※ |
 | 代わりの手段から始め、独自の特徴、価値、喜ぶ人の順に強みを導く | リサーチャー、G10 | [April Dunfordの手法の要約（Lenny's Newsletter）](https://www.lennysnewsletter.com/p/summary-april-dunford-on-product-positioning-segmentation-and-optimizing-your-sa) ※ |
 | 機能の横並びを追わず、利用者の目的を果たせるかで比べる | リサーチャー、G10 | [Product School: Competitive analysis](https://productschool.com/blog/skills/product-manager-competitive-analysis) ※ |
-| 例外を許さない規則は仕組みで強制し、指示は短く保つ | Claude運用エンジニア、G11 | [Claude Code Best practices](https://code.claude.com/docs/en/best-practices) |
+| 例外を許さない規則は仕組みで強制し、指示は短く保つ | Claude運用エンジニア、G11 | [Claude Code Best practices](https://code.claude.com/docs/en/best-practices)、[Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) |
 | サブエージェントは独立性や並行作業が要るときに絞り、手順はスキルで必要なときに読む | サブエージェントの使い分け | [Building agents: When to fold subagents into your main agent loop](https://claude.com/ja/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop) |
 | 確認の手順をスキルにして繰り返す | 各ゲート | [Building verification loops in Claude Code with skills](https://claude.com/ja/resources/articles/building-verification-loops-in-claude-code-with-skills) |
 | 内部を見ずに、仕様から同値分割・境界値・状態遷移でテストを作る | ブラックボックステスター | [ISTQBの技法の解説](https://link.springer.com/chapter/10.1007/978-3-319-98740-8_4) ※ |
