@@ -81,6 +81,7 @@ export const RoomApp: FC<{
 			/>
 			<VoteResultSummary
 				participants={state?.revealed ? state.participants : null}
+				round={state?.round ?? 0}
 				userId={userId}
 			/>
 			<section class="controls">

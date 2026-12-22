@@ -87,4 +87,13 @@ describe("voteResult", () => {
 			]),
 		).toMatchObject({ notVoted: 1, unsure: 2, coffee: 1 });
 	});
+
+	it("公開後に票が消えていたら、残りが同じ数字でも全員一致としない", () => {
+		const left = [voter("3"), voter("3")];
+		expect(voteResult(left, 1)).toMatchObject({
+			outcome: { kind: "sameNumbers", value: "3" },
+			lostVotes: 1,
+		});
+		expect(voteResult(left, 0).outcome.kind).toBe("unanimous");
+	});
 });

@@ -29,7 +29,7 @@ export type VoteOutcome =
 	/** neighbors は、手札で隣り合う2枚に割れたか */
 	| { kind: "split"; min: CardValue; max: CardValue; neighbors: boolean }
 	| { kind: "unanimous"; value: CardValue }
-	/** 出た数字は同じだが、未投票や「?」「☕」の人がいて、全員一致とは言えない */
+	/** 数字は同じだが、未投票や「?」「☕」の人、消えた票があって、全員一致とは言えない */
 	| { kind: "sameNumbers"; value: CardValue };
 
 export interface VoteResult {
@@ -39,19 +39,30 @@ export interface VoteResult {
 	unsure: number;
 	coffee: number;
 	spectatorVotes: number;
+	lostVotes: number;
 }
 
-/** 公開結果のまとめ。観戦者の票は、件数だけ数えて結果には含めない */
+/**
+ * 公開結果のまとめ。観戦者の票は、件数だけ数えて結果には含めない。
+ * lostVotes は、公開した後に退出や再読み込みで消えた票の数。残りが同じ数字でも、
+ * 消えた票は違ったかもしれないので、全員一致とは言わない。
+ */
 export function voteResult(
 	participants: ReadonlyArray<
 		Pick<RoomState["participants"][number], "vote" | "isSpectator">
 	>,
+	lostVotes = 0,
 ): VoteResult {
 	const votes = participants.filter((p) => !p.isSpectator).map((p) => p.vote);
 	const count = (value: CardValue | null) =>
 		votes.filter((v) => v === value).length;
+	const outcome = voteOutcome(votes);
 	return {
-		outcome: voteOutcome(votes),
+		outcome:
+			lostVotes > 0 && outcome.kind === "unanimous"
+				? { kind: "sameNumbers", value: outcome.value }
+				: outcome,
+		lostVotes,
 		average: averageVote(votes),
 		notVoted: count(null),
 		unsure: count("?"),
