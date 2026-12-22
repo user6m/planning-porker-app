@@ -59,7 +59,7 @@
 - [ ] 本番の障害（`release-failed` のIssue）の有無を確認した
 - [ ] 本番のトップページが開く
 - [ ] 承認待ちと控えのPRを数え、手順書の表のどの行に当たるかを決めた
-- [ ] 承認待ちのPRと `design-proposal` のIssueに付いたオーナーのコメントを、対応するものとして1件ずつ書き出した
+- [ ] 承認待ちのPR、提案Issue、`design-proposal` のIssueに付いたオーナーのコメントを、対応するものとして1件ずつ書き出した
 - [ ] 直近に却下された候補の理由と、[運用ログ](AUTO_RELEASE.md#8-振り返りと手順の更新)の前回分を読んだ
 - [ ] 変更を加える前の `main` で、`pnpm typecheck` / `pnpm lint` / `pnpm build` / `pnpm test` が通る
 
@@ -76,10 +76,10 @@
 - [ ] やらないことを書いた
 - [ ] 1人でもデモで違いを体験できる
 - [ ] 競合や利用者についての主張に出典がある。方針の強みとの関係を書いた（関係がなければ、それでも作る理由）
-- [ ] 出た反論のすべてに、対応するか、しない理由を書いた
+- [ ] 今夜のすべての[提案Issue](AUTO_RELEASE.md#提案issueでの議論)に、各役の意見、返答、採点、結論と理由が揃い、反論のすべてに答えている
 - [ ] [自動では行わない変更](AUTO_RELEASE.md#4-自動では行わない変更)に当たらない
 
-**証拠:** 企画書、各POとデザイナーの提案・反論・採点
+**証拠:** 提案Issueのリンク（企画書と議論を含む）
 
 ## G3. デザイン
 
@@ -265,6 +265,7 @@ GitHub Actionsが自動で判定する。デプロイ前に不合格なら本番
 | 例外を許さない規則は仕組みで強制し、指示は短く保つ | Claude運用エンジニア、G11 | [Claude Code Best practices](https://code.claude.com/docs/en/best-practices)、[Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) |
 | サブエージェントは独立性や並行作業が要るときに絞り、手順はスキルで必要なときに読む | サブエージェントの使い分け | [Building agents: When to fold subagents into your main agent loop](https://claude.com/ja/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop) |
 | 確認の手順をスキルにして繰り返す | 各ゲート | [Building verification loops in Claude Code with skills](https://claude.com/ja/resources/articles/building-verification-loops-in-claude-code-with-skills) |
+| 決定ごとに、状態、背景、検討した案、理由を残す | 提案Issue | [Martin Fowler: Architecture Decision Record](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html)、[AWS: ADR process](https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html) ※ |
 | 内部を見ずに、仕様から同値分割・境界値・状態遷移でテストを作る | ブラックボックステスター | [ISTQBの技法の解説](https://link.springer.com/chapter/10.1007/978-3-319-98740-8_4) ※ |
 | キーボード操作、明暗差、幅320px、押す部品の大きさ | G5 | [W3C: WCAG 2.2](https://www.w3.org/TR/WCAG22/) |
 | 必要最小限の権限にし、信頼できないコードと権限を分ける | 手順書のデモ環境 | [GitHub: Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) ※ |
