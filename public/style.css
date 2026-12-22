@@ -406,6 +406,8 @@ button.secondary {
 }
 
 .hand-status {
+	/* 観戦中は文が空になる。欄がつぶれると、カードを押した瞬間に手札が動く */
+	min-height: 1.5em;
 	margin: -0.75rem 0 0.75rem;
 	color: var(--fg);
 	font-size: 0.9rem;
