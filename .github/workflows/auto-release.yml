@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# 明示すると pipefail が付き、パイプの途中 (gh api など) の失敗でも止まる
+defaults:
+  run:
+    shell: bash
+
 jobs:
   gate:
     runs-on: ubuntu-latest
