@@ -149,6 +149,39 @@ describe("PokerRoom", () => {
 		expect(reset.state.participants[0]?.hasVoted).toBe(false);
 	});
 
+	it("tells each participant only their own vote before the reveal", async () => {
+		const stub = await initRoom("room-my-vote", "自分の票");
+		const alice = await connect(stub, "alice", "Alice");
+		await nextMessage(alice);
+		const bob = await connect(stub, "bob", "Bob");
+		await nextMessage(bob);
+
+		const pending = [nextMessage(alice), nextMessage(bob)];
+		alice.send(JSON.stringify({ type: "vote", value: "8" }));
+		const [toAlice, toBob] = await Promise.all(pending);
+		expect(toAlice).toMatchObject({ myVote: "8" });
+		expect(toBob).toMatchObject({ myVote: null });
+		expect(JSON.stringify(toBob)).not.toContain('"8"');
+	});
+
+	it("ignores a vote for a round that was already reset", async () => {
+		const stub = await initRoom("room-round", "回の番号");
+		const alice = await connect(stub, "alice", "Alice");
+		expect(await nextMessage(alice)).toMatchObject({ state: { round: 0 } });
+
+		let pending = nextMessage(alice);
+		alice.send(JSON.stringify({ type: "reset" }));
+		expect(await pending).toMatchObject({ state: { round: 1 } });
+
+		pending = nextMessage(alice);
+		alice.send(JSON.stringify({ type: "vote", value: "5", round: 0 }));
+		expect(await pending).toMatchObject({ myVote: null });
+
+		pending = nextMessage(alice);
+		alice.send(JSON.stringify({ type: "vote", value: "5", round: 1 }));
+		expect(await pending).toMatchObject({ myVote: "5" });
+	});
+
 	it("shares a countdown timer and clears it on reveal", async () => {
 		const stub = await initRoom("room-timer", "タイマー");
 		const alice = await connect(stub, "alice", "Alice");

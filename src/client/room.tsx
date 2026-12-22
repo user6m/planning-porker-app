@@ -1,12 +1,8 @@
 import type { Child, FC } from "hono/jsx/dom";
 import { useLayoutEffect, useMemo, useRef, useState } from "hono/jsx/dom";
-import {
-	CARD_DECK,
-	type CardValue,
-	type RoomState,
-	TIMER_PRESETS_SEC,
-} from "../types";
+import { type RoomState, TIMER_PRESETS_SEC } from "../types";
 import { averageVote, formatAverage } from "../vote-stats";
+import { Hand } from "./hand";
 import { t } from "./locale";
 import { RoomQrCode } from "./qr-code";
 import { useRoomSocket } from "./use-room-socket";
@@ -22,7 +18,6 @@ export const RoomApp: FC<{
 	userId: string;
 	initialName: string;
 }> = ({ roomId, userId, initialName }) => {
-	const [selectedVote, setSelectedVote] = useState<CardValue | null>(null);
 	const [isSpectator, setIsSpectator] = useState(false);
 	// 表示名の input は非制御 (再描画で IME 入力中の値を上書きしない) なので、最新値は ref で持つ
 	const nameRef = useRef(initialName);
@@ -33,11 +28,14 @@ export const RoomApp: FC<{
 
 	const displayName = () => nameRef.current.trim() || DEFAULT_NAME;
 
-	const { state, status, send } = useRoomSocket(roomId, () => ({
-		type: "join",
-		name: displayName(),
-		isSpectator: spectatorRef.current,
-	}));
+	const { state, status, connected, myVote, vote, send } = useRoomSocket(
+		roomId,
+		() => ({
+			type: "join",
+			name: displayName(),
+			isSpectator: spectatorRef.current,
+		}),
+	);
 
 	const roomName = state?.roomName
 		? state.roomName
@@ -45,15 +43,8 @@ export const RoomApp: FC<{
 	// 最初の state が届くまではリセットボタンを有効のままにしておく (従来の挙動と同じ)
 	const resetDisabled = state ? !state.revealed : false;
 
-	const onVote = (value: CardValue) => {
-		setSelectedVote(value);
-		send({ type: "vote", value });
-	};
 	const onReveal = () => send({ type: "reveal" });
-	const onReset = () => {
-		setSelectedVote(null);
-		send({ type: "reset" });
-	};
+	const onReset = () => send({ type: "reset" });
 	const onNameInput = (value: string) => {
 		nameRef.current = value;
 		clearTimeout(renameTimer.current);
@@ -85,7 +76,13 @@ export const RoomApp: FC<{
 			/>
 			{state?.revealed && <VoteSummary participants={state.participants} />}
 			<section class="controls">
-				<CardDeck selected={selectedVote} onVote={onVote} />
+				<Hand
+					revealed={state?.revealed ?? null}
+					connected={connected}
+					isSpectator={isSpectator}
+					myVote={myVote}
+					onVote={vote}
+				/>
 				<Actions
 					resetDisabled={resetDisabled}
 					onReveal={onReveal}
@@ -243,24 +240,6 @@ const VoteSummary: FC<{ participants: Participant[] }> = ({ participants }) => {
 		</p>
 	);
 };
-
-const CardDeck: FC<{
-	selected: CardValue | null;
-	onVote: (value: CardValue) => void;
-}> = ({ selected, onVote }) => (
-	<div class="cards" id="cards">
-		{CARD_DECK.map((value) => (
-			<button
-				key={value}
-				type="button"
-				class={value === selected ? "card-btn selected" : "card-btn"}
-				onClick={() => onVote(value)}
-			>
-				{value}
-			</button>
-		))}
-	</div>
-);
 
 const Actions: FC<{
 	resetDisabled: boolean;

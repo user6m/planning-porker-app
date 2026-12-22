@@ -405,6 +405,22 @@ button.secondary {
 	font-size: 0.85rem;
 }
 
+.hand-status {
+	margin: -0.75rem 0 0.75rem;
+	color: var(--fg);
+	font-size: 0.9rem;
+	line-height: 1.5;
+	text-wrap: balance;
+}
+
+.hand-status:lang(ja) {
+	word-break: auto-phrase;
+}
+
+.vote-summary + .controls .hand-status {
+	margin-top: -0.25rem;
+}
+
 .cards {
 	display: flex;
 	flex-wrap: wrap;
@@ -413,6 +429,7 @@ button.secondary {
 }
 
 .card-btn {
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -425,11 +442,56 @@ button.secondary {
 	padding: 0;
 	font-size: 1.1rem;
 	font-weight: 700;
+	transition:
+		transform 120ms ease-out,
+		background-color 120ms ease-out;
 }
 
-.card-btn.selected {
+.card-btn.recorded,
+.card-btn.pending {
 	border-color: var(--accent);
+	transform: translateY(-0.4rem);
+}
+
+.card-btn.recorded {
+	background: var(--accent);
+	color: var(--accent-fg);
+}
+
+.card-btn.pending {
+	border-style: dashed;
 	color: var(--accent);
+}
+
+.card-btn[aria-disabled="true"] {
+	transform: none;
+	cursor: not-allowed;
+}
+
+/* opacity で薄くすると数字が読みにくいので、色と塗りで区別する (grayscale は絵文字のカード用) */
+.card-btn[aria-disabled="true"]:not(.recorded, .pending) {
+	background: transparent;
+	color: var(--muted);
+	filter: grayscale(1);
+}
+
+.card-btn:focus-visible {
+	outline: 3px solid var(--fg);
+	outline-offset: 2px;
+}
+
+.card-mark {
+	position: absolute;
+	top: 0.2rem;
+	left: 0.35rem;
+	font-size: 0.75rem;
+	line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.card-btn {
+		transition: none;
+	}
 }
 
 .actions {
@@ -596,6 +658,13 @@ button.secondary {
 
 /* 画面が狭いと右上の corner-controls が見出しに重なるので、本文をその下から始める */
 @media (max-width: 40rem) {
+	/* 文が1行と2行の間で変わっても、カードが動かないようにする */
+	.hand-status {
+		display: flex;
+		align-items: flex-end;
+		min-height: 3em;
+	}
+
 	.page {
 		padding-top: 4.2rem;
 	}
