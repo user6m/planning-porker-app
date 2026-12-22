@@ -1,10 +1,11 @@
 /**
- * この画面が票の公開を見届けたかと、公開後に抜けた票の数を求める。DOM に依存しない。
+ * この画面が票の公開を見届けたかと、公開後に票が減ったかを求める。DOM に依存しない。
  *
  * 退出や再読み込みをした人の票は、部屋に残らない。見届けていない画面では、
  * 今ある票が公開時の票のすべてかが分からないので、全員一致と言ってはいけない。
  */
 import type { RoomState } from "../types";
+import type { VotesSinceReveal } from "../vote-stats";
 
 type Participants = ReadonlyArray<
 	Pick<RoomState["participants"][number], "id" | "vote" | "isSpectator">
@@ -41,13 +42,15 @@ export function watchReveal(
 	};
 }
 
-/** 公開後に抜けた票の数。見届けていなければ null。観戦に替えただけの人は含めない */
-export function lostVotes(
+/** 公開時に数えた票が、今も残っているか */
+export function votesSinceReveal(
 	watch: RevealWatch | null,
 	participants: Participants,
-): number | null {
-	if (watch?.phase !== "witnessed") return null;
-	return watch.voterIds.filter(
-		(id) => !participants.some((p) => p.id === id && p.vote !== null),
-	).length;
+): VotesSinceReveal {
+	if (watch?.phase !== "witnessed") return { allCounted: false, lost: 0 };
+	const now = watch.voterIds.map((id) => participants.find((p) => p.id === id));
+	return {
+		allCounted: now.every((p) => p && p.vote !== null && !p.isSpectator),
+		lost: now.filter((p) => !p || p.vote === null).length,
+	};
 }

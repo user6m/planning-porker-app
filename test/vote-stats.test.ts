@@ -30,9 +30,10 @@ describe("formatAverage", () => {
 });
 
 describe("voteResult", () => {
+	const intact = { allCounted: true, lost: 0 };
 	const voter = (vote: CardValue | null) => ({ vote, isSpectator: false });
 	const outcome = (...votes: (CardValue | null)[]) =>
-		voteResult(votes.map(voter), 0).outcome;
+		voteResult(votes.map(voter), intact).outcome;
 
 	it("2人以上の全員が同じ数字を出したときだけ全員一致とする", () => {
 		expect(outcome("5", "5")).toEqual({ kind: "unanimous", value: "5" });
@@ -69,7 +70,7 @@ describe("voteResult", () => {
 				{ vote: "13", isSpectator: true },
 				{ vote: null, isSpectator: true },
 			],
-			0,
+			intact,
 		);
 		expect(result).toMatchObject({
 			outcome: { kind: "unanimous", value: "5" },
@@ -83,18 +84,17 @@ describe("voteResult", () => {
 		expect(
 			voteResult(
 				[voter("3"), voter("?"), voter("?"), voter("☕"), voter(null)],
-				0,
+				intact,
 			),
 		).toMatchObject({ notVoted: 1, unsure: 2, coffee: 1 });
 	});
 
-	it("公開後に票が抜けたか、抜けたか分からないときは、全員一致としない", () => {
+	it("公開時の票がすべて残っていると言えなければ、全員一致としない", () => {
 		const left = [voter("3"), voter("3")];
-		expect(voteResult(left, 1)).toMatchObject({
+		expect(voteResult(left, { allCounted: false, lost: 1 })).toMatchObject({
 			outcome: { kind: "sameNumbersLeft", value: "3" },
 			lostVotes: 1,
 		});
-		expect(voteResult(left, null).outcome.kind).toBe("sameNumbersLeft");
-		expect(voteResult(left, 0).outcome.kind).toBe("unanimous");
+		expect(voteResult(left, intact).outcome.kind).toBe("unanimous");
 	});
 });

@@ -11,7 +11,7 @@ import {
 	voteResult,
 } from "../vote-stats";
 import { t } from "./locale";
-import { lostVotes, type RevealWatch } from "./reveal-watch";
+import { type RevealWatch, votesSinceReveal } from "./reveal-watch";
 
 type Participant = RoomState["participants"][number];
 
@@ -32,7 +32,7 @@ export const VoteResultSummary: FC<{
 			<Summary
 				result={voteResult(
 					state.participants,
-					lostVotes(revealWatch, state.participants),
+					votesSinceReveal(revealWatch, state.participants),
 				)}
 				participants={state.participants}
 				userId={userId}
