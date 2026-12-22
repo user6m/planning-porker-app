@@ -51,9 +51,11 @@ describe("デモ環境の表示", () => {
 		for (const path of ["/", "/rooms/DEMOTEST"]) {
 			const res = await app.request(path, {}, demoEnv);
 			expect(res.headers.get("x-robots-tag")).toBe("noindex");
-			expect(await res.text()).toContain(
+			const body = await res.text();
+			expect(body).toContain(
 				`<p class="demo-badge">デモ版 v${pkg.version}</p>`,
 			);
+			expect(body).toContain("実名や社外秘の情報は入力しないでください");
 		}
 	});
 

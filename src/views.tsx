@@ -12,6 +12,8 @@ import { LOCALES, type Locale, messagesFor } from "./i18n";
 import { RECENT_ROOM_DAYS, type RecentRoom } from "./recent-rooms";
 import type { UserSession } from "./session";
 
+const PRODUCTION_URL = "https://planning-porker-app.te0.workers.dev/";
+
 // FOUC 防止: CSS が読み込まれる前に保存済みテーマを適用する (corner-controls.js より前に同期実行される)。
 // html`` に ${} を使っていないので中身はエスケープされずそのまま出力される。
 const THEME_INIT_SCRIPT = html`<script>(() => { const theme = localStorage.getItem("pp-theme"); if (theme === "dark" || theme === "light") { document.documentElement.dataset.theme = theme; } })();</script>`;
@@ -67,7 +69,14 @@ const Layout: FC<
 				{THEME_INIT_SCRIPT}
 			</head>
 			<body>
-				{demo ? <p class="demo-badge">{t.demoBadge(pkg.version)}</p> : null}
+				{demo ? (
+					<>
+						<p class="demo-badge">{t.demoBadge(pkg.version)}</p>
+						<p class="demo-notice">
+							{t.demoNotice} <a href={PRODUCTION_URL}>{t.demoProductionLink}</a>
+						</p>
+					</>
+				) : null}
 				<div class="corner-controls">
 					<LangMenu locale={locale} path={path} />
 					{/* corner-controls.js の ThemeMenu がこの中身を置き換える。中のボタンは JS 実行前の見た目用 */}

@@ -456,6 +456,19 @@ button.secondary {
 	font-weight: 700;
 }
 
+/* 1行目が corner-controls (下端は約 3.6rem) の下から始まるように空ける */
+.demo-notice {
+	max-width: 960px;
+	margin: 1.2rem auto 0;
+	padding: 0 1.25rem;
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.demo-notice a {
+	color: inherit;
+}
+
 .app-footer {
 	text-align: center;
 	color: var(--muted);
