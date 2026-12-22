@@ -159,10 +159,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DEMO_SESSION_SECRET: ${{ secrets.DEMO_SESSION_SECRET }}
+        # Cookieの署名鍵は毎回作る。デモを更新すると、試していた人は新しいゲストになるが、
+        # 登録し忘れてデモが500になることがない
         run: |
           secrets="$RUNNER_TEMP/demo-secrets.json"
-          jq -n '{SESSION_SECRET: env.DEMO_SESSION_SECRET}' > "$secrets"
+          openssl rand -hex 32 | jq -R '{SESSION_SECRET: .}' > "$secrets"
           # 設定は成果物の隣から探されるので、main のものを明示する
           pnpm exec wrangler deploy candidate/bundle/index.js --config wrangler.jsonc --no-bundle --env demo \
             --assets candidate/dist --secrets-file "$secrets"

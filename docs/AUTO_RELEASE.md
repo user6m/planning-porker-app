@@ -130,7 +130,7 @@ Claude自身が止まると通知も届かないので、別の仕組みで気�
 | # | 担当 | 作業 | 完了の目安 |
 | --- | --- | --- | --- |
 | 1 | Claude | デモ環境、自動リリース、スキル、サブエージェント、hooksをPRにする | レビューで新規指摘がなくなり、CIが通る |
-| 2 | オーナー | GitHubに `demo` 環境を作り、`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`DEMO_SESSION_SECRET`（本番と違う値）を登録する。**デプロイ元を `main` だけに制限する**（ほかのブランチのワークフローからトークンを読めないようにするため）。リポジトリ全体のSecretsにCloudflareのものがあれば消す | 3つを環境だけに登録し、デプロイ元が `main` だけ |
+| 2 | オーナー | GitHubに `demo` 環境を作り、`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を登録する。**デプロイ元を `main` だけに制限する**（ほかのブランチのワークフローからトークンを読めないようにするため）。リポジトリ全体のSecretsにCloudflareのものがあれば消す | 2つを環境だけに登録し、デプロイ元が `main` だけ |
 | 3 | オーナー | 1のPRをマージし、手動の `Release` で本番に出す | 本番が正常 |
 | 4 | オーナー | `production` 環境のデプロイ元を `main` だけに制限する。Required reviewersは残す | `main` 以外から本番に出せない |
 | 5 | Claude | ラベルと運用ログのIssue（`auto-dev-log`）を作り、本番、デモ、主な競合の公式サイト、Claudeの記事のサイトへの接続許可を申請する | 夜間セッションから開ける |
