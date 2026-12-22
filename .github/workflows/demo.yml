@@ -1,0 +1,185 @@
+name: Demo
+
+# `demo` ラベルの付いたPRを、CIが通るたびにデモ環境へデプロイする (docs/AUTO_RELEASE.md)。
+#
+# 承認前のコードを扱うため、コードを動かす build と、シークレットを持つ deploy を分けている。
+# workflow_run は常に main にあるこのファイルで動くので、PR側でこの手順を書き換えても影響しない。
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# 明示すると pipefail が付き、パイプの途中 (gh api など) の失敗でも止まる
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  find:
+    # フォークからのPRは対象にしない
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.find.outputs.pr }}
+    steps:
+      - name: Find labeled PR for this commit
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        # 待っている間に新しいコミットがpushされていたら、そのコミットのCIに任せる
+        run: |
+          pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" |
+            jq -r --arg sha "$SHA" '[.[] | select(.head.sha == $sha and any(.labels[]; .name == "demo"))][0].number // ""')
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: find
+    if: needs.find.outputs.pr != ''
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bundle.outputs.version }}
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      # main と共有されるキャッシュに候補のコードから書き込ませないよう、cache は使わない
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Bundle without deploying
+        id: bundle
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm exec wrangler deploy --dry-run --minify --env demo --outdir bundle
+          echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo
+          path: |
+            bundle
+            dist
+            wrangler.jsonc
+          retention-days: 1
+
+  deploy:
+    needs: [find, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # デモ環境は1つなので同時に触らせない。ワークフロー全体に付けると、
+    # 関係のないCIの完了が、待っている候補を押し出してしまう (待てるのは1件だけ)。
+    concurrency:
+      group: demo
+      cancel-in-progress: false
+    environment:
+      name: demo
+      url: https://planning-porker-app-demo.te0.workers.dev/
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    env:
+      DEMO_URL: https://planning-porker-app-demo.te0.workers.dev/
+    steps:
+      # build は並行して動くので、古いコミットが後から届くことがある。
+      # 新しいコミットのデモを上書きすると、試した内容と記録がずれる。
+      - name: Check this is still the latest commit
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.find.outputs.pr }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          ok=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" |
+            jq --arg sha "$SHA" '.state == "open" and .head.sha == $sha and any(.labels[]; .name == "demo")')
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout main
+        if: steps.latest.outputs.ok == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup pnpm
+        if: steps.latest.outputs.ok == 'true'
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        if: steps.latest.outputs.ok == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.latest.outputs.ok == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Download bundle
+        if: steps.latest.outputs.ok == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: demo
+          path: candidate
+
+      # デプロイには main の設定を使うので、設定を変えた候補はデモで試したことにならない
+      - name: Refuse config changes
+        if: steps.latest.outputs.ok == 'true'
+        run: |
+          if ! cmp wrangler.jsonc candidate/wrangler.jsonc; then
+            echo "::error::wrangler.jsonc を変える候補は自動でリリースできません"
+            exit 1
+          fi
+
+      - name: Deploy
+        if: steps.latest.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # Cookieの署名鍵は毎回作る。デモを更新すると、試していた人は新しいゲストになるが、
+        # 登録し忘れてデモが500になることがない
+        run: |
+          secrets="$RUNNER_TEMP/demo-secrets.json"
+          openssl rand -hex 32 | jq -R '{SESSION_SECRET: .}' > "$secrets"
+          # 設定は成果物の隣から探されるので、main のものを明示する
+          pnpm exec wrangler deploy candidate/bundle/index.js --config wrangler.jsonc --no-bundle --env demo \
+            --assets candidate/dist --secrets-file "$secrets"
+          rm "$secrets"
+
+      - name: Smoke test
+        if: steps.latest.outputs.ok == 'true'
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: node scripts/smoke.mjs "$DEMO_URL" "$VERSION"
+
+      # 本番リリースの可否判定 (scripts/release-gate.mjs) が、この結果を見る
+      - name: Record result on the candidate commit
+        if: always() && steps.latest.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f context=demo -f state="$STATE" -f target_url="$DEMO_URL"

@@ -27,7 +27,25 @@
 			"tag": "v1",
 			"new_sqlite_classes": ["PokerRoom"]
 		}
-	]
+	],
+	"env": {
+		// 承認前の候補を試すためのデモ環境 (planning-porker-app-demo)。部屋のデータもシークレットも本番と分かれる。
+		// デプロイは .github/workflows/demo.yml が行う。手順は docs/AUTO_RELEASE.md を参照。
+		"demo": {
+			// durable_objects と vars はトップレベルから継承されないので、ここにも書く必要がある
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "POKER_ROOM",
+						"class_name": "PokerRoom"
+					}
+				]
+			},
+			"vars": {
+				"APP_ENV": "demo"
+			}
+		}
+	}
 	// SESSION_SECRET is NOT declared here. In production it's set with
 	// `wrangler secret put SESSION_SECRET` (see README). Locally, put it in
 	// a git-ignored `.dev.vars` file instead — a `vars` entry here would be

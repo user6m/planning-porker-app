@@ -25,6 +25,11 @@ export interface Messages {
 	htmlLang: string;
 	appName: string;
 	tagline: string;
+	/** 本番と見分けるために、デモ環境の画面上部に出す */
+	demoBadge: (version: string) => string;
+	/** デモ環境を本番と思って使う人への注意 */
+	demoNotice: string;
+	demoProductionLink: string;
 	langMenuLabel: string;
 	themeMenuLabel: string;
 	/** テーマメニューの選択肢。auto は OS の設定 (prefers-color-scheme) に従う */
@@ -59,6 +64,22 @@ export interface Messages {
 		reset: string;
 		/** 公開後に出す平均値のラベル。数値の票が無いときは値が "-" になる */
 		average: string;
+		/** 手札のそばに出す、自分の票の状況 */
+		hand: {
+			label: string;
+			connecting: string;
+			pick: string;
+			afterReset: string;
+			voted: (card: string) => string;
+			votedSpectating: (card: string) => string;
+			sending: (card: string) => string;
+			offlinePick: string;
+			offlineVote: (card: string) => string;
+			offlineRevealed: string;
+			locked: string;
+			lockedNoVote: string;
+			missed: (card: string) => string;
+		};
 		timerLabel: string;
 		/** タイマーの長さの選択肢の表示 (例: 30秒, 2分) */
 		timerDuration: (sec: number) => string;
@@ -86,6 +107,10 @@ const ja: Messages = {
 	htmlLang: "ja",
 	appName: "プランニングポーカー",
 	tagline: "チームでリアルタイムに見積もりポイントを出し合えるツールです。",
+	demoBadge: (version) => `デモ版 v${version}`,
+	demoNotice:
+		"お試し用の環境です。予告なく内容が変わり、データが消えることがあります。実名や社外秘の情報は入力しないでください。",
+	demoProductionLink: "通常版を使う",
 	langMenuLabel: "表示言語",
 	themeMenuLabel: "表示テーマ",
 	themeNames: { auto: "OS の設定に合わせる", light: "ライト", dark: "ダーク" },
@@ -119,6 +144,25 @@ const ja: Messages = {
 		reveal: "公開する",
 		reset: "リセット",
 		average: "平均:",
+		hand: {
+			label: "手札",
+			connecting: "接続しています…",
+			pick: "カードを選ぶと投票できます。",
+			afterReset: "リセットされました。カードを選んでください。",
+			voted: (card) => `${card} で投票済みです。公開までは変えられます。`,
+			votedSpectating: (card) =>
+				`${card} を選んでいますが、観戦中なので平均には入りません。`,
+			sending: (card) => `${card} を送信しています…`,
+			offlinePick: "切断中です。選んだカードは、つながったら送ります。",
+			offlineVote: (card) => `切断中です。つながったら ${card} を送ります。`,
+			offlineRevealed: "切断中です。つながると最新の状態に戻ります。",
+			locked:
+				"公開中はカードを変えられません。リセットされると、また選べます。",
+			lockedNoVote:
+				"公開中は選べません。今回の票はありません。リセットされると選べます。",
+			missed: (card) =>
+				`公開に間に合わず、${card} は入っていません。リセットされると、また選べます。`,
+		},
 		timerLabel: "タイマー",
 		timerDuration: (sec) => (sec < 60 ? `${sec}秒` : `${sec / 60}分`),
 		stopTimer: "停止",
@@ -146,6 +190,10 @@ const en: Messages = {
 	htmlLang: "en",
 	appName: "Planning Poker",
 	tagline: "Estimate story points together, in real time.",
+	demoBadge: (version) => `Demo v${version}`,
+	demoNotice:
+		"This is a test environment. It may change and lose data without notice. Do not enter real names or confidential information.",
+	demoProductionLink: "Use the regular version",
 	langMenuLabel: "Language",
 	themeMenuLabel: "Theme",
 	themeNames: { auto: "OS default", light: "Light", dark: "Dark" },
@@ -178,6 +226,27 @@ const en: Messages = {
 		reveal: "Reveal",
 		reset: "Reset",
 		average: "Average:",
+		hand: {
+			label: "Your hand",
+			connecting: "Connecting…",
+			pick: "Pick a card to vote.",
+			afterReset: "The room was reset. Pick a card.",
+			voted: (card) => `You voted ${card}. You can change it until the reveal.`,
+			votedSpectating: (card) =>
+				`You picked ${card}, but spectators' cards don't count toward the average.`,
+			sending: (card) => `Sending ${card}…`,
+			offlinePick:
+				"You're offline. Pick a card and it will be sent when you're back.",
+			offlineVote: (card) =>
+				`You're offline. Your ${card} will be sent when you're back.`,
+			offlineRevealed: "You're offline. This will update when you're back.",
+			locked:
+				"Cards are locked after the reveal. You can pick again after a reset.",
+			lockedNoVote:
+				"Cards are locked. You have no vote this round. Pick again after a reset.",
+			missed: (card) =>
+				`Your ${card} missed the reveal and wasn't counted. Pick again after a reset.`,
+		},
 		timerLabel: "Timer",
 		timerDuration: (sec) => (sec < 60 ? `${sec} sec` : `${sec / 60} min`),
 		stopTimer: "Stop",

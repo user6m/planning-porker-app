@@ -133,6 +133,11 @@ async webSocketClose(ws: WebSocket) { /* 切断時に呼ばれる */ }
 「そのuserIdの他のWebSocket接続が残っているか」を `ctx.getWebSockets(userId)` で確認してから、
 本当に誰もいなくなった場合だけ参加者をルームから削除しています。
 
+削除と同時に票も消えるので、つなぎ直したときはブラウザが覚えていた票を送り直します
+（`src/client/my-vote.ts`。画面を再読み込みすると覚えていた票も消えます）。
+その間に次の投票が始まっていると、前の票が混ざってしまいます。これを防ぐため、部屋はリセットのたびに増える
+番号（`round`）を持ち、番号の違う票は受け付けません。
+
 ### 試してみよう
 
 - `test/poker-room.test.ts` では `@cloudflare/vitest-pool-workers` を使い、

@@ -1,6 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
-import type { ClientMessage, RoomState, ServerMessage } from "../types";
+import type {
+	CardValue,
+	ClientMessage,
+	RoomState,
+	ServerMessage,
+} from "../types";
 import { t } from "./locale";
+import { type MyVote, NO_VOTE, reconcile } from "./my-vote";
 
 /**
  * 部屋の WebSocket 接続を管理する hook。
@@ -8,6 +14,7 @@ import { t } from "./locale";
  * - 接続直後と再接続時に `getJoinMessage()` で作った join メッセージを送る
  *   (毎レンダー ref を更新するので、常に最新の表示名/観戦フラグが使われる)。
  * - 切断されたら 500ms → 2倍 → 最大 8000ms のバックオフで再接続する (接続成功で 500ms に戻る)。
+ * - 選んだカードはタブを開いている間だけ覚え、同じ回に再接続したら送り直す (./my-vote.ts)。
  */
 export function useRoomSocket(
 	roomId: string,
@@ -15,6 +22,11 @@ export function useRoomSocket(
 ) {
 	const [state, setState] = useState<RoomState | null>(null);
 	const [status, setStatus] = useState("");
+	const [connected, setConnected] = useState(false);
+	const [myVote, setMyVote] = useState<MyVote>(NO_VOTE);
+	// 届いた状態と突き合わせるのは描画の外なので、最新値を ref で持つ
+	const myVoteRef = useRef<MyVote>(NO_VOTE);
+	const roundRef = useRef<number | null>(null);
 	const socketRef = useRef<WebSocket | null>(null);
 	const joinRef = useRef(getJoinMessage);
 	joinRef.current = getJoinMessage;
@@ -25,6 +37,25 @@ export function useRoomSocket(
 			socket.send(JSON.stringify(message));
 		}
 	}, []);
+
+	const updateMyVote = useCallback((next: MyVote) => {
+		myVoteRef.current = next;
+		setMyVote(next);
+	}, []);
+
+	/** 切断中に選んだカードも覚えておき、つながったときに送る */
+	const vote = useCallback(
+		(value: CardValue) => {
+			const round = roundRef.current;
+			if (round === null) return;
+			updateMyVote({
+				...NO_VOTE,
+				choice: { value, round, confirmed: false },
+			});
+			send({ type: "vote", value, round });
+		},
+		[send, updateMyVote],
+	);
 
 	// useEffect は requestAnimationFrame 経由で遅延実行され、バックグラウンドタブでは止まってしまう。
 	// 画面を開いた直後に同期で接続するため useLayoutEffect を使う。
@@ -39,10 +70,12 @@ export function useRoomSocket(
 				`${protocol}://${location.host}/rooms/${roomId}/ws`,
 			);
 			socketRef.current = socket;
+			let firstState = true;
 
 			socket.addEventListener("open", () => {
 				reconnectDelayMs = 500;
 				setStatus(t.room.connected);
+				setConnected(true);
 				send(joinRef.current());
 			});
 
@@ -50,7 +83,27 @@ export function useRoomSocket(
 				const message = JSON.parse(String(event.data)) as ServerMessage;
 				if (message.type === "state") {
 					setState(message.state);
-				} else if (message.type === "error") {
+					const { round, revealed } = message.state;
+					const previous = myVoteRef.current;
+					const { choice, resend, missed } = reconcile(
+						previous.choice,
+						{ round, revealed, myVote: message.myVote },
+						firstState,
+					);
+					firstState = false;
+					const newRound =
+						roundRef.current !== null && roundRef.current !== round;
+					roundRef.current = round;
+					updateMyVote({
+						choice,
+						missed: missed ?? (revealed && !newRound ? previous.missed : null),
+						wasReset: !revealed && !choice && (newRound || previous.wasReset),
+					});
+					if (choice && resend) {
+						send({ type: "vote", value: choice.value, round });
+					}
+				} else if (message.code !== "vote_after_reveal") {
+					// 公開に間に合わなかったことは、手札のそばの文で伝える
 					setStatus(t.room.error(t.errors[message.code]));
 				}
 			});
@@ -58,6 +111,7 @@ export function useRoomSocket(
 			socket.addEventListener("close", () => {
 				if (disposed) return;
 				setStatus(t.room.reconnecting);
+				setConnected(false);
 				reconnectTimer = setTimeout(connect, reconnectDelayMs);
 				reconnectDelayMs = Math.min(reconnectDelayMs * 2, 8000);
 			});
@@ -74,7 +128,7 @@ export function useRoomSocket(
 			clearTimeout(reconnectTimer);
 			socketRef.current?.close();
 		};
-	}, [roomId, send]);
+	}, [roomId, send, updateMyVote]);
 
-	return { state, status, send };
+	return { state, status, connected, myVote, vote, send };
 }

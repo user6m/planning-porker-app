@@ -53,3 +53,7 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      # リリースの可否判定と、禁止した操作を止める hook のテスト (Node で動く)
+      - name: Test release scripts
+        run: pnpm test:scripts

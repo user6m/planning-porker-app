@@ -26,6 +26,18 @@ function normalizeRoomId(input: string): string {
 
 const app = new Hono<{ Bindings: Bindings }>();
 
+function isDemo(env: Bindings): boolean {
+	return env.APP_ENV === "demo";
+}
+
+// デモ環境は承認前のコードが動くので、検索結果に載せない
+app.use(async (c, next) => {
+	await next();
+	if (isDemo(c.env) && c.res.status !== 101) {
+		c.res.headers.set("X-Robots-Tag", "noindex");
+	}
+});
+
 // 表示言語の切り替え。選んだ言語を Cookie に記録し、元のページへ戻す
 app.get("/lang/:locale", (c) => {
 	const locale = c.req.param("locale");
@@ -37,7 +49,13 @@ app.get("/", async (c) => {
 	const locale = resolveLocale(c);
 	const session = await getOrCreateSession(c, locale);
 	return c.html(
-		renderHome(locale, session, getRecentRooms(c), generateRoomName(locale)),
+		renderHome(
+			locale,
+			isDemo(c.env),
+			session,
+			getRecentRooms(c),
+			generateRoomName(locale),
+		),
 	);
 });
 
@@ -53,6 +71,7 @@ app.post("/rooms", async (c) => {
 			// 入力済みの部屋名は残し、空のときだけ新しい既定値を入れ直す
 			renderHome(
 				locale,
+				isDemo(c.env),
 				session,
 				getRecentRooms(c),
 				roomName || generateRoomName(locale),
@@ -92,7 +111,7 @@ app.get("/rooms/:id", async (c) => {
 	const { roomName } = await info.json<{ roomName: string }>();
 	rememberRoom(c, { id: roomId, name: roomName });
 
-	return c.html(renderRoom(locale, roomId, session));
+	return c.html(renderRoom(locale, isDemo(c.env), roomId, session));
 });
 
 app.get("/rooms/:id/ws", async (c) => {

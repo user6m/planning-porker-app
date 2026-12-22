@@ -30,6 +30,8 @@ export interface Participant {
 export interface RoomState {
 	roomId: string;
 	roomName: string;
+	/** 何回目の投票か。リセットのたびに増える */
+	round: number;
 	revealed: boolean;
 	participants: Array<{
 		id: string;
@@ -49,7 +51,8 @@ export interface RoomState {
 
 export type ClientMessage =
 	| { type: "join"; name: string; isSpectator?: boolean }
-	| { type: "vote"; value: CardValue }
+	/** round は選んだときの回。遅れて届いた票が次の回に入るのを防ぐ (古い画面からは届かない) */
+	| { type: "vote"; value: CardValue; round?: number }
 	| { type: "reveal" }
 	| { type: "reset" }
 	| { type: "rename"; name: string }
@@ -68,5 +71,6 @@ export type ErrorCode =
 	| "invalid_timer";
 
 export type ServerMessage =
-	| { type: "state"; state: RoomState }
+	/** myVote は受け取る本人の票。公開前の票が漏れるので、全員に同じものを送る state には入れない */
+	| { type: "state"; state: RoomState; myVote: CardValue | null }
 	| { type: "error"; code: ErrorCode };

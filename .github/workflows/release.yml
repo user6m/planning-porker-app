@@ -43,6 +43,10 @@ jobs:
     # 承認待ちになりデプロイが自動実行されなくなる
     # (Settings → Environments → production → Required reviewers)。
     environment: production
+    # 承認後の自動リリース (auto-release.yml) と同時に本番へ出さない
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     # デプロイ後にCalVerバージョンのリリースPRを作成・自動マージし、タグをpushするため書き込み権限が必要。
     permissions:
       contents: write
