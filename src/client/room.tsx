@@ -28,14 +28,12 @@ export const RoomApp: FC<{
 
 	const displayName = () => nameRef.current.trim() || DEFAULT_NAME;
 
-	const { state, status, connected, myVote, vote, send } = useRoomSocket(
-		roomId,
-		() => ({
+	const { state, status, connected, myVote, revealWatch, vote, send } =
+		useRoomSocket(roomId, () => ({
 			type: "join",
 			name: displayName(),
 			isSpectator: spectatorRef.current,
-		}),
-	);
+		}));
 
 	const roomName = state?.roomName
 		? state.roomName
@@ -79,7 +77,11 @@ export const RoomApp: FC<{
 				revealed={state?.revealed ?? false}
 				userId={userId}
 			/>
-			<VoteResultSummary state={state} userId={userId} />
+			<VoteResultSummary
+				state={state}
+				revealWatch={revealWatch}
+				userId={userId}
+			/>
 			<section class="controls">
 				<Hand
 					revealed={state?.revealed ?? null}
