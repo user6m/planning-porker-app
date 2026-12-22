@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 
 export const CANDIDATE_LABEL = "auto-release";
 export const DEMO_STATUS_CONTEXT = "demo";
+const CALVER = /^\d{4}\.\d{1,2}\.\d+$/;
 
 // 配信される内容に影響しないファイル。候補の承認待ちの間に、手順や方針のPRを先にマージできるようにする。
 const NOT_DEPLOYED = /^(docs\/|\.claude\/|[^/]+\.md$)/;
@@ -50,7 +51,7 @@ export function decide({ pull, owner, changes, statuses, version, tagExists }) {
 			`マージ後の内容が、デモで試した内容と違います: ${changes.slice(0, 5).join(", ")}`,
 		);
 	}
-	if (!/^\d{4}\.\d{1,2}\.\d+$/.test(version)) {
+	if (!CALVER.test(version)) {
 		return stop(
 			`package.json のバージョン (${version}) が CalVer ではありません。`,
 		);
@@ -101,9 +102,18 @@ function main() {
 			),
 		});
 	}
+	// version は候補の package.json、reason はファイル名を含む。改行で別の出力を作られないようにする
+	const outputs = {
+		release: result.release,
+		version: CALVER.test(version) ? version : "",
+		pr: pull?.number ?? "",
+		reason: (result.reason ?? "").replace(/\s+/g, " "),
+	};
 	appendFileSync(
 		GITHUB_OUTPUT,
-		`release=${result.release}\nversion=${version}\npr=${pull?.number ?? ""}\nreason=${result.reason ?? ""}\n`,
+		Object.entries(outputs)
+			.map(([key, value]) => `${key}=${value}\n`)
+			.join(""),
 	);
 	console.log(
 		result.reason ?? (result.release ? "本番へ出します。" : "対象外です。"),

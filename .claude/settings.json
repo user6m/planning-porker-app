@@ -12,15 +12,12 @@
 	"hooks": {
 		"PreToolUse": [
 			{
-				"matcher": "Bash|mcp__.*(merge_pull_request|auto_merge).*",
+				"matcher": "Bash|mcp__.*(merge_pull_request|auto_merge|run_workflow|actions_run_trigger|rerun_|push_files|create_or_update_file|delete_file).*",
 				"hooks": [
 					{
 						"type": "command",
-						"command": "node",
-						"args": [
-							"${CLAUDE_PROJECT_DIR}/.claude/hooks/block-release.mjs"
-						],
-						"timeout": 10
+						"command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-release.mjs || exit 2",
+						"timeout": 15
 					}
 				]
 			}

@@ -1,14 +1,17 @@
 // 配信中のアプリを利用者と同じ経路で確かめる (部屋の作成 → 2人の参加 → 投票 → 公開)。
-// 使い方: node scripts/smoke.mjs <URL> [期待するバージョン]
-const [, , base, expectedVersion] = process.argv;
+// 使い方: node scripts/smoke.mjs <URL> [バージョン]
+//   バージョンを渡すと、それが表示されるまで待つ。先頭に ! を付けると、表示されなくなるまで待つ。
+const [, , base, version = ""] = process.argv;
 if (!base) {
-	console.error("使い方: node scripts/smoke.mjs <URL> [期待するバージョン]");
+	console.error("使い方: node scripts/smoke.mjs <URL> [バージョン]");
 	process.exit(2);
 }
 
 const TIMEOUT_MS = 10_000;
 // デプロイ直後は古いバージョンが返ることがあるので、行き渡るまで待つ
 const VERSION_WAIT_MS = 60_000;
+// デプロイ直後の切断など、一時的な失敗だけで本番を巻き戻さないためのやり直し
+const ATTEMPTS = 3;
 
 function cookieHeader(response) {
 	return response.headers
@@ -26,15 +29,24 @@ async function openHome() {
 	return { body: await response.text(), cookie: cookieHeader(response) };
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function waitForVersion() {
+	const unwanted = version.startsWith("!");
+	const text = `v${version.replace("!", "")}<`;
 	const deadline = Date.now() + VERSION_WAIT_MS;
 	while (true) {
-		const home = await openHome();
-		if (!expectedVersion || home.body.includes(`v${expectedVersion}<`)) return;
+		const home = await openHome().catch((error) => error);
+		const ready =
+			!(home instanceof Error) &&
+			(!version || home.body.includes(text) !== unwanted);
+		if (ready) return;
 		if (Date.now() > deadline) {
-			throw new Error(`v${expectedVersion} が表示されない`);
+			throw home instanceof Error
+				? home
+				: new Error(`表示されるバージョンが切り替わらない (${version})`);
 		}
-		await new Promise((resolve) => setTimeout(resolve, 3000));
+		await sleep(3000);
 	}
 }
 
@@ -66,6 +78,10 @@ async function join(roomPath, cookie) {
 		for (const check of waiting) check();
 	});
 	await new Promise((resolve, reject) => {
+		setTimeout(
+			() => reject(new Error("WebSocket が時間内につながらない")),
+			TIMEOUT_MS,
+		);
 		socket.addEventListener("open", resolve, { once: true });
 		socket.addEventListener(
 			"error",
@@ -94,8 +110,7 @@ async function join(roomPath, cookie) {
 	};
 }
 
-try {
-	await waitForVersion();
+async function playRound() {
 	const [host, guest] = await Promise.all([openHome(), openHome()]);
 	const roomPath = await createRoom(host.cookie);
 	const a = await join(roomPath, host.cookie);
@@ -118,6 +133,20 @@ try {
 	);
 	a.close();
 	b.close();
+}
+
+try {
+	await waitForVersion();
+	for (let attempt = 1; ; attempt++) {
+		try {
+			await playRound();
+			break;
+		} catch (error) {
+			if (attempt === ATTEMPTS) throw error;
+			console.warn(`やり直す (${attempt}回目): ${error.message}`);
+			await sleep(5000);
+		}
+	}
 	console.log(`OK: ${base}`);
 	process.exit(0);
 } catch (error) {

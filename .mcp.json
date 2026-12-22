@@ -2,11 +2,45 @@
 	"mcpServers": {
 		"browser-a": {
 			"command": "npx",
-			"args": ["-y", "@playwright/mcp@0.0.88", "--headless", "--isolated", "--no-sandbox", "--output-dir", ".playwright-mcp/a", "--executable-path", "${CHROMIUM_PATH:-/opt/pw-browsers/chromium}"]
+			"args": [
+				"-y",
+				"@playwright/mcp@0.0.88",
+				"--headless",
+				"--isolated",
+				"--no-sandbox",
+				"--output-dir",
+				".playwright-mcp/a",
+				"--executable-path",
+				"${CHROMIUM_PATH:-/opt/pw-browsers/chromium}"
+			]
 		},
 		"browser-b": {
 			"command": "npx",
-			"args": ["-y", "@playwright/mcp@0.0.88", "--headless", "--isolated", "--no-sandbox", "--output-dir", ".playwright-mcp/b", "--executable-path", "${CHROMIUM_PATH:-/opt/pw-browsers/chromium}"]
+			"args": [
+				"-y",
+				"@playwright/mcp@0.0.88",
+				"--headless",
+				"--isolated",
+				"--no-sandbox",
+				"--output-dir",
+				".playwright-mcp/b",
+				"--executable-path",
+				"${CHROMIUM_PATH:-/opt/pw-browsers/chromium}"
+			]
+		},
+		"browser-c": {
+			"command": "npx",
+			"args": [
+				"-y",
+				"@playwright/mcp@0.0.88",
+				"--headless",
+				"--isolated",
+				"--no-sandbox",
+				"--output-dir",
+				".playwright-mcp/c",
+				"--executable-path",
+				"${CHROMIUM_PATH:-/opt/pw-browsers/chromium}"
+			]
 		}
 	}
 }

@@ -1,7 +1,7 @@
 ---
 name: design-judge
 description: デザイン案や動く画面を、作っていない別の専門家として審査する。
-tools: mcp__browser-a__browser_navigate, mcp__browser-a__browser_navigate_back, mcp__browser-a__browser_click, mcp__browser-a__browser_type, mcp__browser-a__browser_fill_form, mcp__browser-a__browser_press_key, mcp__browser-a__browser_hover, mcp__browser-a__browser_select_option, mcp__browser-a__browser_snapshot, mcp__browser-a__browser_take_screenshot, mcp__browser-a__browser_resize, mcp__browser-a__browser_wait_for, mcp__browser-a__browser_tabs, mcp__browser-a__browser_handle_dialog, mcp__browser-a__browser_emulate_media, mcp__browser-a__browser_close
+tools: mcp__browser-c__browser_navigate, mcp__browser-c__browser_navigate_back, mcp__browser-c__browser_click, mcp__browser-c__browser_type, mcp__browser-c__browser_fill_form, mcp__browser-c__browser_press_key, mcp__browser-c__browser_hover, mcp__browser-c__browser_select_option, mcp__browser-c__browser_snapshot, mcp__browser-c__browser_take_screenshot, mcp__browser-c__browser_resize, mcp__browser-c__browser_wait_for, mcp__browser-c__browser_tabs, mcp__browser-c__browser_handle_dialog, mcp__browser-c__browser_emulate_media, mcp__browser-c__browser_close
 maxTurns: 50
 omitClaudeMd: true
 ---

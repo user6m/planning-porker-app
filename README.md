@@ -120,8 +120,8 @@ GitHub Actionsで以下を自動化しています。ワークフローはCIと�
 `.github/workflows/release.yml` を選び、対象ブランチ（通常は`main`）を指定して手動で実行してください
 （GitHubリポジトリの Actions タブ → Release → Run workflow）。
 
-デプロイジョブを動かすには、リポジトリに以下のSecretsを設定してください（Settings → Environments →
-`production`、またはSettings → Secrets and variables → Actions）。
+デプロイジョブを動かすには、以下のSecretsを `production` 環境に設定してください（Settings → Environments →
+`production`）。リポジトリ全体のSecretsに置くと、どのブランチのワークフローからも読めてしまうため、環境だけに置きます。
 
 | Secret | 説明 |
 | --- | --- |

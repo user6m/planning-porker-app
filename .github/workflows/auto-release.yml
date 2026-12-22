@@ -47,21 +47,23 @@ jobs:
     needs: [gate, test]
     runs-on: ubuntu-latest
     environment: production
+    timeout-minutes: 20
     concurrency:
       group: production-deploy
       cancel-in-progress: false
     permissions:
-      contents: write
+      contents: read
     outputs:
       deploy: ${{ steps.deploy.outcome }}
       rollback: ${{ steps.rollback.outcome }}
     env:
       PRODUCTION_URL: https://planning-porker-app.te0.workers.dev/
       VERSION: ${{ needs.gate.outputs.version }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -106,15 +108,27 @@ jobs:
           PREVIOUS: ${{ steps.previous.outputs.id }}
         run: |
           pnpm exec wrangler rollback "$PREVIOUS" --env="" --yes --message "v$VERSION の動作確認に失敗"
-          node scripts/smoke.mjs "$PRODUCTION_URL"
+          node scripts/smoke.mjs "$PRODUCTION_URL" "!$VERSION"
 
+  # 依存パッケージのコードが動く release とは分け、書き込みの権限をここだけに持たせる
+  tag:
+    needs: [gate, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
       - name: Tag and create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.gate.outputs.version }}
         run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
 
   # 次の夜間セッションは、このIssueを見て復旧を最優先にする
   report:
-    needs: [gate, test, release]
-    if: failure()
+    needs: [gate, test, release, tag]
+    # 順番待ちの間に取り消された場合も知らせる
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -134,7 +148,8 @@ jobs:
             success:*) state="直前のバージョンへ戻し、動作を確認しました。" ;;
             failure:*) state="**直前のバージョンへ戻せていない可能性があります。すぐに確認してください。**" ;;
             *:success) state="本番は新しいバージョンで動いていますが、タグとGitHub Releaseを作れませんでした。" ;;
-            *) state="本番へは出していません。" ;;
+            *: | *:skipped) state="本番へは出していません。" ;;
+            *) state="デプロイの途中で止まりました。**本番の状態を確認してください。**" ;;
           esac
           gh label create release-failed --color B60205 --description "本番リリースの失敗" --force
           gh issue create --title "v$VERSION の本番リリースが止まりました" --label release-failed \

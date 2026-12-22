@@ -26,7 +26,7 @@ export interface Messages {
 	appName: string;
 	tagline: string;
 	/** 本番と見分けるために、デモ環境の画面上部に出す */
-	demoBanner: (version: string) => string;
+	demoBadge: (version: string) => string;
 	langMenuLabel: string;
 	themeMenuLabel: string;
 	/** テーマメニューの選択肢。auto は OS の設定 (prefers-color-scheme) に従う */
@@ -88,7 +88,7 @@ const ja: Messages = {
 	htmlLang: "ja",
 	appName: "プランニングポーカー",
 	tagline: "チームでリアルタイムに見積もりポイントを出し合えるツールです。",
-	demoBanner: (version) => `デモ版 v${version}`,
+	demoBadge: (version) => `デモ版 v${version}`,
 	langMenuLabel: "表示言語",
 	themeMenuLabel: "表示テーマ",
 	themeNames: { auto: "OS の設定に合わせる", light: "ライト", dark: "ダーク" },
@@ -149,7 +149,7 @@ const en: Messages = {
 	htmlLang: "en",
 	appName: "Planning Poker",
 	tagline: "Estimate story points together, in real time.",
-	demoBanner: (version) => `Demo v${version}`,
+	demoBadge: (version) => `Demo v${version}`,
 	langMenuLabel: "Language",
 	themeMenuLabel: "Theme",
 	themeNames: { auto: "OS default", light: "Light", dark: "Dark" },

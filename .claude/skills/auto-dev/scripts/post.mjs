@@ -19,6 +19,7 @@ export const ROLES = {
 	tester: "🧪ブラックボックステスター",
 	judge: "👓デザイン審査役",
 	security: "🔒セキュリティ審査役",
+	legal: "📜法務レビュー役",
 };
 
 export function format(role, body) {
@@ -49,16 +50,26 @@ function api(path, jq, body) {
 	).trim();
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const [, , number, role, file, place] = process.argv;
-	if (!/^\d+$/.test(number ?? "") || !file) {
-		console.error(
-			"使い方: node post.mjs <番号> <役> <本文のファイル> [<パス>:<行番号>]",
+function main([number, role, file, place, labels]) {
+	if (
+		!/^(\d+|new)$/.test(number ?? "") ||
+		!file ||
+		(number === "new" && !place)
+	) {
+		throw new Error(
+			"使い方: post.mjs <番号> <役> <本文のファイル> [<パス>:<行番号>]\n        post.mjs new <役> <本文のファイル> <題名> [<ラベル,ラベル>]",
 		);
-		process.exit(2);
 	}
 	const body = format(role, readFileSync(file, "utf8"));
+	if (number === "new") {
+		const issue = { title: place, body, labels: labels?.split(",") ?? [] };
+		return api("issues", ".html_url", issue);
+	}
 	const headSha = place && api(`pulls/${number}`, ".head.sha");
 	const { path, fields } = target(number, place, headSha);
-	console.log(api(path, ".html_url", { body, ...fields }));
+	return api(path, ".html_url", { body, ...fields });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+	console.log(main(process.argv.slice(2)));
 }

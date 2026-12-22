@@ -12,11 +12,6 @@ on:
 permissions:
   contents: read
 
-# デモ環境は1つなので同時に触らせない。古い方を取り消すと途中の状態が残りうるので、順番に待たせる。
-concurrency:
-  group: demo
-  cancel-in-progress: false
-
 jobs:
   find:
     # フォークからのPRは対象にしない
@@ -81,11 +76,18 @@ jobs:
           path: |
             bundle
             dist
+            wrangler.jsonc
           retention-days: 1
 
   deploy:
     needs: [find, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # デモ環境は1つなので同時に触らせない。ワークフロー全体に付けると、
+    # 関係のないCIの完了が、待っている候補を押し出してしまう (待てるのは1件だけ)。
+    concurrency:
+      group: demo
+      cancel-in-progress: false
     environment:
       name: demo
       url: https://planning-porker-app-demo.te0.workers.dev/
@@ -118,6 +120,14 @@ jobs:
         with:
           name: demo
           path: candidate
+
+      # デプロイには main の設定を使うので、設定を変えた候補はデモで試したことにならない
+      - name: Refuse config changes
+        run: |
+          if ! cmp wrangler.jsonc candidate/wrangler.jsonc; then
+            echo "::error::wrangler.jsonc を変える候補は自動でリリースできません"
+            exit 1
+          fi
 
       - name: Deploy
         env:

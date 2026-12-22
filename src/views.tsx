@@ -67,7 +67,7 @@ const Layout: FC<
 				{THEME_INIT_SCRIPT}
 			</head>
 			<body>
-				{demo ? <p class="demo-banner">{t.demoBanner(pkg.version)}</p> : null}
+				{demo ? <p class="demo-badge">{t.demoBadge(pkg.version)}</p> : null}
 				<div class="corner-controls">
 					<LangMenu locale={locale} path={path} />
 					{/* corner-controls.js の ThemeMenu がこの中身を置き換える。中のボタンは JS 実行前の見た目用 */}

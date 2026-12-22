@@ -52,7 +52,7 @@ describe("デモ環境の表示", () => {
 			const res = await app.request(path, {}, demoEnv);
 			expect(res.headers.get("x-robots-tag")).toBe("noindex");
 			expect(await res.text()).toContain(
-				`<p class="demo-banner">デモ版 v${pkg.version}</p>`,
+				`<p class="demo-badge">デモ版 v${pkg.version}</p>`,
 			);
 		}
 	});
@@ -60,7 +60,7 @@ describe("デモ環境の表示", () => {
 	it("本番ではどちらも出さない", async () => {
 		const res = await app.request("/", {}, testEnv);
 		expect(res.headers.get("x-robots-tag")).toBeNull();
-		expect(await res.text()).not.toContain("demo-banner");
+		expect(await res.text()).not.toContain("demo-badge");
 	});
 });
 
