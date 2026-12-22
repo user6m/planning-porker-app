@@ -15,6 +15,7 @@
 | [G8](#g8-本番リリース) | 本番リリース | 本番で動く新バージョン | GitHub Actions |
 | [G9](#g9-振り返り) | 振り返り（週1回） | 手順の改善案 | レビュー役 |
 | [G10](#g10-競合調査) | 競合調査（週1回） | 調査結果と方針案 | レビュー役 |
+| [G11](#g11-claudeの仕組み) | Claudeの仕組みの改善（週1回） | 設定、スキル、指示の変更案 | レビュー役 |
 
 ## 使い方
 
@@ -212,6 +213,22 @@ GitHub Actionsが自動で判定する。デプロイ前に不合格なら本番
 
 **証拠:** 出典の一覧、突き合わせた5件の結果、方針案のPRか運用ログ
 
+## G11. Claudeの仕組み
+
+週1回の[Claudeの仕組みの改善](AUTO_RELEASE.md#claudeの仕組みの改善)で作る変更案を判定する。
+
+- [ ] 運用ログにある実際の問題を解くものである
+- [ ] 根拠にした公式ドキュメントのURLと確認日があり、開くと書かれたとおりの内容である
+- [ ] 夜間セッションの環境（クラウドの定期タスク）で使えることを、ドキュメントか実際の動作で確かめた
+- [ ] 例外を許さない規則は、指示文ではなくhooks、拒否ルール、CIで守っている
+- [ ] 変更前と変更後を実例で比べた。比べられない場合は、試す期間と戻す条件がある
+- [ ] 時間と利用枠の消費が増えるなら、それに見合う効果を説明できる
+- [ ] 権限や接続先を広げていない。広げるなら、理由をPRの冒頭に書いた
+- [ ] 禁止した操作（マージ、`Release` の実行、`main` へのpush）を止める仕組みが、今も働くことを安全な方法で試した
+- [ ] 重複した指示や、不要になった役と仕組みを外せないか検討した
+
+**証拠:** ドキュメントのURL、比較の結果、禁止した操作が止まった記録
+
 ## PRへの記録
 
 ゲートごとに1行で書き、詳しい証拠はPRの折りたたみに入れる。スクリーンショットは夜間セッションの会話に残し、PRからリンクする。
@@ -245,6 +262,9 @@ GitHub Actionsが自動で判定する。デプロイ前に不合格なら本番
 | 全面的な変更は、小さな改善で届かない理由があるときに選ぶ | 大きな提案 | [NN/g: Radical vs. Incremental Redesign](https://www.nngroup.com/articles/radical-incremental-redesign/) ※ |
 | 代わりの手段から始め、独自の特徴、価値、喜ぶ人の順に強みを導く | リサーチャー、G10 | [April Dunfordの手法の要約（Lenny's Newsletter）](https://www.lennysnewsletter.com/p/summary-april-dunford-on-product-positioning-segmentation-and-optimizing-your-sa) ※ |
 | 機能の横並びを追わず、利用者の目的を果たせるかで比べる | リサーチャー、G10 | [Product School: Competitive analysis](https://productschool.com/blog/skills/product-manager-competitive-analysis) ※ |
+| 例外を許さない規則は仕組みで強制し、指示は短く保つ | Claude運用エンジニア、G11 | [Claude Code Best practices](https://code.claude.com/docs/en/best-practices) |
+| サブエージェントは独立性や並行作業が要るときに絞り、手順はスキルで必要なときに読む | サブエージェントの使い分け | [Building agents: When to fold subagents into your main agent loop](https://claude.com/ja/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop) |
+| 確認の手順をスキルにして繰り返す | 各ゲート | [Building verification loops in Claude Code with skills](https://claude.com/ja/resources/articles/building-verification-loops-in-claude-code-with-skills) |
 | 内部を見ずに、仕様から同値分割・境界値・状態遷移でテストを作る | ブラックボックステスター | [ISTQBの技法の解説](https://link.springer.com/chapter/10.1007/978-3-319-98740-8_4) ※ |
 | キーボード操作、明暗差、幅320px、押す部品の大きさ | G5 | [W3C: WCAG 2.2](https://www.w3.org/TR/WCAG22/) |
 | 必要最小限の権限にし、信頼できないコードと権限を分ける | 手順書のデモ環境 | [GitHub: Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) ※ |
