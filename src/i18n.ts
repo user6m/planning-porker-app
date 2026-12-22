@@ -71,6 +71,7 @@ export interface Messages {
 			pick: string;
 			afterReset: string;
 			voted: (card: string) => string;
+			votedSpectating: (card: string) => string;
 			sending: (card: string) => string;
 			offlinePick: string;
 			offlineVote: (card: string) => string;
@@ -149,6 +150,8 @@ const ja: Messages = {
 			pick: "カードを選ぶと投票できます。",
 			afterReset: "リセットされました。カードを選んでください。",
 			voted: (card) => `${card} で投票済みです。公開までは変えられます。`,
+			votedSpectating: (card) =>
+				`${card} を選んでいますが、観戦中なので平均には入りません。`,
 			sending: (card) => `${card} を送信しています…`,
 			offlinePick: "切断中です。選んだカードは、つながったら送ります。",
 			offlineVote: (card) => `切断中です。つながったら ${card} を送ります。`,
@@ -229,6 +232,8 @@ const en: Messages = {
 			pick: "Pick a card to vote.",
 			afterReset: "The room was reset. Pick a card.",
 			voted: (card) => `You voted ${card}. You can change it until the reveal.`,
+			votedSpectating: (card) =>
+				`You picked ${card}, but spectators' cards don't count toward the average.`,
 			sending: (card) => `Sending ${card}…`,
 			offlinePick:
 				"You're offline. Pick a card and it will be sent when you're back.",

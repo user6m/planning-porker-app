@@ -38,9 +38,10 @@ function statusText({
 		return choice ? text.locked : text.lockedNoVote;
 	}
 	if (choice) {
-		return choice.confirmed
-			? text.voted(choice.value)
-			: text.sending(choice.value);
+		if (!choice.confirmed) return text.sending(choice.value);
+		return isSpectator
+			? text.votedSpectating(choice.value)
+			: text.voted(choice.value);
 	}
 	if (isSpectator) return "";
 	return wasReset ? text.afterReset : text.pick;
