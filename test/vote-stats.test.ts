@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { averageVote, formatAverage } from "../src/vote-stats";
+import type { CardValue } from "../src/types";
+import { averageVote, formatAverage, voteResult } from "../src/vote-stats";
 
 describe("averageVote", () => {
 	it("数値カードの平均を返す", () => {
@@ -25,5 +26,75 @@ describe("formatAverage", () => {
 		expect(formatAverage(5)).toBe("5");
 		expect(formatAverage(13 / 3)).toBe("4.3");
 		expect(formatAverage(2.25)).toBe("2.3");
+	});
+});
+
+describe("voteResult", () => {
+	const intact = { allCounted: true, lost: 0 };
+	const voter = (vote: CardValue | null) => ({ vote, isSpectator: false });
+	const outcome = (...votes: (CardValue | null)[]) =>
+		voteResult(votes.map(voter), intact).outcome;
+
+	it("2人以上の全員が同じ数字を出したときだけ全員一致とする", () => {
+		expect(outcome("5", "5")).toEqual({ kind: "unanimous", value: "5" });
+		for (const other of [null, "?", "☕"] as const) {
+			expect(outcome("5", "5", other)).toEqual({
+				kind: "sameNumbers",
+				value: "5",
+			});
+		}
+		expect(outcome("5")).toEqual({ kind: "oneVoter" });
+	});
+
+	it("割れたら、数の大きさで最小と最大を選ぶ", () => {
+		expect(outcome("3", "13", "2", "?")).toEqual({
+			kind: "split",
+			min: "2",
+			max: "13",
+			neighbors: false,
+		});
+		expect(outcome("5", "3", "3")).toMatchObject({ neighbors: true });
+	});
+
+	it("数字の票が1つ以下の回を区別する", () => {
+		expect(outcome("8", "?")).toEqual({ kind: "oneNumber", value: "8" });
+		expect(outcome("?", "☕", null)).toEqual({ kind: "noNumbers" });
+		expect(outcome()).toEqual({ kind: "noVoters" });
+	});
+
+	it("観戦者の票は結果に含めず、件数だけ数える", () => {
+		const result = voteResult(
+			[
+				voter("5"),
+				voter("5"),
+				{ vote: "13", isSpectator: true },
+				{ vote: null, isSpectator: true },
+			],
+			intact,
+		);
+		expect(result).toMatchObject({
+			outcome: { kind: "unanimous", value: "5" },
+			average: 5,
+			notVoted: 0,
+			spectatorVotes: 1,
+		});
+	});
+
+	it("数字以外の票と未投票の人数を数える", () => {
+		expect(
+			voteResult(
+				[voter("3"), voter("?"), voter("?"), voter("☕"), voter(null)],
+				intact,
+			),
+		).toMatchObject({ notVoted: 1, unsure: 2, coffee: 1 });
+	});
+
+	it("公開時の票がすべて残っていると言えなければ、全員一致としない", () => {
+		const left = [voter("3"), voter("3")];
+		expect(voteResult(left, { allCounted: false, lost: 1 })).toMatchObject({
+			outcome: { kind: "sameNumbersLeft", value: "3" },
+			lostVotes: 1,
+		});
+		expect(voteResult(left, intact).outcome.kind).toBe("unanimous");
 	});
 });
