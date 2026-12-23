@@ -27,16 +27,11 @@ export function persistLocale(c: Context, locale: Locale): void {
 	});
 }
 
-/** 戻り先を解釈するための仮の基準。実在するホスト名と重ならない予約済みのドメインを使う */
-const BASE_URL = "https://self.invalid";
-
 /**
  * 言語切り替え後の戻り先パスを検証する。サイト内の絶対パスでなければトップを返す。
- * URLの解釈ではタブや改行が取り除かれ、"\" は "/" として扱われる。先頭の文字を見るだけでは
- * ブラウザの解釈とずれるので、これらを含むものを断り、残りも実際に解釈した結果で確かめる。
+ * ブラウザはURLの中のタブや改行を取り除き、"\" を "/" として扱うので、先頭が "//" かどうかだけでは
+ * 外部サイトへのURLを見分けられない。これらを含むものは、どこにあっても断る。
  */
 export function safeReturnPath(to: string | undefined): string {
-	if (!to?.startsWith("/") || /[\p{Cc}\\]/u.test(to)) return "/";
-	if (!URL.canParse(to, BASE_URL)) return "/";
-	return new URL(to, BASE_URL).origin === BASE_URL ? to : "/";
+	return to && /^\/(?!\/)[^\p{Cc}\\]*$/u.test(to) ? to : "/";
 }

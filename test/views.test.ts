@@ -201,6 +201,8 @@ describe("表示言語", () => {
 	it.each([
 		"//evil.example",
 		"/\\evil.example",
+		"///evil.example",
+		"//self.invalid",
 		"/\t/evil.example",
 		"/\n/evil.example",
 		"/\r\\evil.example",
