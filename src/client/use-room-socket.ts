@@ -2,12 +2,19 @@ import { useCallback, useLayoutEffect, useRef, useState } from "hono/jsx/dom";
 import type {
 	CardValue,
 	ClientMessage,
+	ErrorCode,
 	RoomState,
 	ServerMessage,
 } from "../types";
-import { t } from "./locale";
 import { type MyVote, NO_VOTE, reconcile } from "./my-vote";
 import { type RevealWatch, watchReveal } from "./reveal-watch";
+
+/** 文言にすると表示言語の切り替えに追従できないので、描画するときに文にする */
+export type ConnectionStatus =
+	| "connected"
+	| "reconnecting"
+	| { error: ErrorCode }
+	| null;
 
 /**
  * 部屋の WebSocket 接続を管理する hook。
@@ -22,7 +29,7 @@ export function useRoomSocket(
 	getJoinMessage: () => ClientMessage,
 ) {
 	const [state, setState] = useState<RoomState | null>(null);
-	const [status, setStatus] = useState("");
+	const [status, setStatus] = useState<ConnectionStatus>(null);
 	const [connected, setConnected] = useState(false);
 	const [myVote, setMyVote] = useState<MyVote>(NO_VOTE);
 	// 届いた状態と突き合わせるのは描画の外なので、最新値を ref で持つ
@@ -77,7 +84,7 @@ export function useRoomSocket(
 
 			socket.addEventListener("open", () => {
 				reconnectDelayMs = 500;
-				setStatus(t.room.connected);
+				setStatus("connected");
 				setConnected(true);
 				send(joinRef.current());
 			});
@@ -113,13 +120,13 @@ export function useRoomSocket(
 					}
 				} else if (message.code !== "vote_after_reveal") {
 					// 公開に間に合わなかったことは、手札のそばの文で伝える
-					setStatus(t.room.error(t.errors[message.code]));
+					setStatus({ error: message.code });
 				}
 			});
 
 			socket.addEventListener("close", () => {
 				if (disposed) return;
-				setStatus(t.room.reconnecting);
+				setStatus("reconnecting");
 				setConnected(false);
 				reconnectTimer = setTimeout(connect, reconnectDelayMs);
 				reconnectDelayMs = Math.min(reconnectDelayMs * 2, 8000);
