@@ -70,10 +70,12 @@ export const RoomApp: FC<{
 					sessionName,
 				);
 				sessionNameRef.current = sessionName;
-				if (name === nameRef.current) return;
-				nameRef.current = name;
-				if (nameInputRef.current) nameInputRef.current.value = name;
-				send({ type: "rename", name });
+				if (name !== nameRef.current) {
+					nameRef.current = name;
+					if (nameInputRef.current) nameInputRef.current.value = name;
+				}
+				// 名前を空にしている人の「ゲスト」も訳すため、入力欄が変わらなくても送る
+				send({ type: "rename", name: displayName() });
 			}),
 		[send],
 	);
