@@ -59,9 +59,13 @@ jobs:
           review=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" -f event=APPROVE -f commit_id="$SHA" \
             -f body="小さな修正の条件を満たしたので、自動で承認しました。" --jq .id)
           if ! merged=$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f merge_method=squash -f sha="$SHA" --jq .sha); then
-            # 承認を残すと、後からpushした内容まで承認済みになる
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$review/dismissals" -f message="マージできなかったので取り消します。"
-            exit 1
+            # 応答だけが失敗し、実際にはマージできていることがある
+            merged=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.merged).merge_commit_sha')
+            if [ -z "$merged" ]; then
+              # 承認を残すと、後からpushした内容まで承認済みになる
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$review/dismissals" -f message="マージできなかったので取り消します。"
+              exit 1
+            fi
           fi
           echo "sha=$merged" >> "$GITHUB_OUTPUT"
 
