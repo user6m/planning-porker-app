@@ -1,6 +1,7 @@
 name: Auto release
 
 # `auto-release` ラベルの付いたPRをオーナーがマージしたら、本番へリリースする (docs/AUTO_RELEASE.md)。
+# 小さな修正は small-fix.yml がマージし、workflow_dispatch でこのワークフローを始める。
 # それ以外のマージでは gate だけが動いて終わる。手動でのリリースは release.yml を使う。
 #
 # pull_request: closed ではなく push で受けるのは、production 環境をデプロイ元 main だけに
@@ -8,6 +9,11 @@ name: Auto release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      merged_sha:
+        description: small-fix.yml がマージしたコミット
+        required: true
 
 permissions:
   contents: read
@@ -19,6 +25,8 @@ defaults:
 
 jobs:
   gate:
+    # workflow_dispatch はブランチを選べるので、main にある判定だけを使わせる
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,6 +45,7 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          MERGED_SHA: ${{ inputs.merged_sha }}
         run: node scripts/release-gate.mjs
 
       - name: Stop if the candidate is not releasable
