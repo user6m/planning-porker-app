@@ -64,6 +64,13 @@ h1 {
 	margin: 0 0 0.25rem;
 }
 
+/* アプリの名称は途中で折り返すと読みにくいので、幅320pxでも1行に収まる大きさまで縮める */
+.app-name {
+	font-size: clamp(1.25rem, 7vw, 2rem);
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
 .lead {
 	color: var(--muted);
 	margin-top: 0;

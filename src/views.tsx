@@ -147,7 +147,7 @@ const HomePage: FC<{
 	const t = messagesFor(locale);
 	return (
 		<main class="page page-home">
-			<h1>🃏 {t.appName}</h1>
+			<h1 class="app-name">🃏 {t.appName}</h1>
 			<p class="lead">{t.tagline}</p>
 			{error ? <p class="error">{error}</p> : null}
 			{recentRooms.length > 0 ? (
