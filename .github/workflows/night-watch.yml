@@ -22,8 +22,9 @@ jobs:
         run: |
           log=$(gh issue list --label auto-dev-log --state open --limit 1 --json number --jq '.[0].number // ""')
           if [ -z "$log" ]; then echo "停止中"; exit 0; fi
-          # Actionsの開始は遅れることがあるので、余裕を見て6時間分を探す
-          since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          # Actionsの開始は数時間遅れることがある。何時に動いても同じ夜を見るように、直近の 2:00 JST (17:00 UTC) から探す
+          offset=$((17 * 3600))
+          since=$(date -u -d "@$((($(date +%s) - offset) / 86400 * 86400 + offset))" +%Y-%m-%dT%H:%M:%SZ)
           comments=$(gh api "repos/$GH_REPO/issues/$log/comments?since=$since" \
             --jq '[.[] | select(.user.login == env.GITHUB_REPOSITORY_OWNER)] | length')
           if [ "$comments" -gt 0 ]; then echo "記録あり"; exit 0; fi
