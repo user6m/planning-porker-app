@@ -470,12 +470,12 @@ export const LINK_PREVIEWS: Record<"home" | "room", LinkPreview> = {
 	home: {
 		title: `${ja.appName} / ${en.appName}`,
 		description:
-			"登録不要 / No sign-up. カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。 / Reveal estimate cards together and see whom to ask when votes split.",
+			"登録不要 / Estimate with no sign-up. カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。 / Reveal estimate cards together and see whom to ask when votes split.",
 	},
 	room: {
-		title: "チームの見積もりへの招待 / Join your team's estimation",
+		title: "チーム見積もりの招待 / Estimate with your team",
 		description:
-			"登録不要 / No sign-up. カードを1枚選んで、全員で一斉に開きます。 / Pick a card, then everyone reveals together.",
+			"登録不要 / Estimate with no sign-up. カードを1枚選んで、全員で一斉に開きます。 / Pick a card, then everyone reveals together.",
 	},
 };
 

@@ -84,8 +84,12 @@ describe("リンクを貼ったときの見え方", () => {
 
 	it("部屋は、用途と登録不要を日英で伝える", async () => {
 		const { content } = await preview("/rooms/PREVIEW1");
-		expect(content("og:title")).toMatch(/チームの見積もり.*Join your team/);
-		expect(content("og:description")).toMatch(/^登録不要 \/ No sign-up/);
+		expect(content("og:title")).toMatch(
+			/チーム見積もりの招待.*Estimate with your team/,
+		);
+		expect(content("og:description")).toMatch(
+			/^登録不要 \/ Estimate with no sign-up/,
+		);
 		expect(content("description")).toBe(content("og:description"));
 	});
 
@@ -93,7 +97,9 @@ describe("リンクを貼ったときの見え方", () => {
 		const home = (await preview("/")).content;
 		const room = (await preview("/rooms/PREVIEW1")).content;
 		expect(home("og:title")).toBe("みつもりフラッシュ / Point Flush");
-		expect(home("og:description")).toMatch(/^登録不要 \/ No sign-up/);
+		expect(home("og:description")).toMatch(
+			/^登録不要 \/ Estimate with no sign-up/,
+		);
 		expect(home("og:description")).not.toBe(room("og:description"));
 	});
 
