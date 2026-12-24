@@ -1,17 +1,20 @@
-import type { Child, FC, RefObject } from "hono/jsx/dom";
+import type { FC, RefObject } from "hono/jsx/dom";
 import { useLayoutEffect, useMemo, useRef, useState } from "hono/jsx/dom";
 import { type RoomState, TIMER_PRESETS_SEC } from "../types";
+import { voteResult } from "../vote-stats";
 import { nameAfterSwitch } from "./display-name";
 import { Hand } from "./hand";
 import { enableLanguageSwitch } from "./language-switch";
 import { t, useLocale } from "./locale";
 import { RoomQrCode } from "./qr-code";
+import { votesSinceReveal } from "./reveal-watch";
+import { Table } from "./table";
 import { type ConnectionStatus, useRoomSocket } from "./use-room-socket";
 import { VoteResultSummary } from "./vote-result";
 
 const RENAME_DEBOUNCE_MS = 400;
-
-type Participant = RoomState["participants"][number];
+/** 公開やリセットの直後に、続けて押した分や、ほかの人と同時に押した分で票が消えるのを防ぐ */
+const ACTION_LOCK_MS = 1200;
 
 /** ルーム画面全体。部屋の状態と自分の入力状態を持つ唯一のコンポーネント */
 export const RoomApp: FC<{
@@ -42,8 +45,13 @@ export const RoomApp: FC<{
 	const roomName = state?.roomName
 		? state.roomName
 		: t.room.fallbackRoomName(roomId);
-	// 最初の state が届くまではリセットボタンを有効のままにしておく (従来の挙動と同じ)
-	const resetDisabled = state ? !state.revealed : false;
+	const revealed = state?.revealed ?? false;
+	const result = state?.revealed
+		? voteResult(
+				state.participants,
+				votesSinceReveal(revealWatch, state.participants),
+			)
+		: null;
 
 	const onReveal = () => send({ type: "reveal" });
 	const onReset = () => send({ type: "reset" });
@@ -80,56 +88,68 @@ export const RoomApp: FC<{
 		[send],
 	);
 
-	// 別のタブで参加し直すと、部屋の記録だけが変わる。票が平均に入るかは記録で決まる
-	const recordedSpectator = state?.participants.find(
-		(p) => p.id === userId,
-	)?.isSpectator;
+	const me = state?.participants.find((p) => p.id === userId);
 
 	return (
 		<>
-			<RoomHeader
+			<RoomBar
 				roomId={roomId}
 				roomName={roomName}
+				status={status}
+				myName={me?.name ?? initialName}
 				initialName={initialName}
 				nameInputRef={nameInputRef}
 				isSpectator={isSpectator}
 				onNameInput={onNameInput}
 				onSpectatorChange={onSpectatorChange}
 			/>
-			<Participants
-				participants={state?.participants ?? []}
-				revealed={state?.revealed ?? false}
-				userId={userId}
-			/>
-			<VoteResultSummary
+			<Table
 				state={state}
-				revealWatch={revealWatch}
+				outcome={result?.outcome ?? null}
 				userId={userId}
+				summary={
+					<VoteResultSummary
+						result={result}
+						participants={state?.participants ?? []}
+						userId={userId}
+					/>
+				}
+				invite={
+					<div class="invite">
+						<p>{t.room.inviteHint}</p>
+						<RoomQrCode />
+						<CopyLinkButton />
+					</div>
+				}
 			/>
 			<section class="controls">
 				<Hand
 					revealed={state?.revealed ?? null}
 					connected={connected}
-					isSpectator={recordedSpectator ?? isSpectator}
+					// 別のタブで参加し直すと、部屋の記録だけが変わる。票が平均に入るかは記録で決まる
+					isSpectator={me?.isSpectator ?? isSpectator}
 					myVote={myVote}
 					onVote={vote}
 				/>
-				<Actions
-					revealed={state?.revealed ?? false}
-					resetDisabled={resetDisabled}
-					onReveal={onReveal}
-					onReset={onReset}
-				>
+				<div class="actions">
 					<Timer
 						timer={state?.timer ?? null}
 						onStart={(durationSec) => send({ type: "startTimer", durationSec })}
 						onStop={() => send({ type: "stopTimer" })}
 					/>
-				</Actions>
+					<MainAction
+						revealed={revealed}
+						waiting={
+							state?.participants.filter((p) => !p.isSpectator && !p.hasVoted)
+								.length ?? 0
+						}
+						// 割れたときに目立たせると、話し合う前に票が消される
+						highlightReset={result?.outcome.kind === "unanimous"}
+						onReveal={onReveal}
+						onReset={onReset}
+					/>
+				</div>
 			</section>
-			<p id="connection-status" class="status" role="status">
-				{statusText(status)}
-			</p>
 		</>
 	);
 };
@@ -141,9 +161,11 @@ function statusText(status: ConnectionStatus): string {
 	return t.room.error(t.errors[status.error]);
 }
 
-const RoomHeader: FC<{
+const RoomBar: FC<{
 	roomId: string;
 	roomName: string;
+	status: ConnectionStatus;
+	myName: string;
 	initialName: string;
 	nameInputRef: RefObject<HTMLInputElement | null>;
 	isSpectator: boolean;
@@ -152,54 +174,71 @@ const RoomHeader: FC<{
 }> = ({
 	roomId,
 	roomName,
+	status,
+	myName,
 	initialName,
 	nameInputRef,
 	isSpectator,
 	onNameInput,
 	onSpectatorChange,
 }) => (
-	<header class="room-header">
-		<div>
-			<a id="back-to-top" class="back-link" href="/">
-				{t.room.backToTop}
+	<header class="room-bar">
+		<div class="room-title">
+			<a id="back-to-top" class="back-link" href="/" title={t.room.backToTop}>
+				<span aria-hidden="true">←</span>
+				<span class="visually-hidden">{t.room.backToTop}</span>
 			</a>
-			<h1 id="room-name">{roomName}</h1>
-			<div class="room-code">
-				<span>
-					{t.room.roomCode} <code>{roomId}</code>
-				</span>
-				<CopyLinkButton />
-			</div>
-			<details class="qr-toggle">
-				<summary>{t.room.qrToggle}</summary>
-				<RoomQrCode />
-			</details>
+			<h1 id="room-name" title={roomName}>
+				{roomName}
+			</h1>
 		</div>
-		<div class="header-side">
-			<div class="me">
-				<label>
-					{t.room.displayName}
-					<input
-						id="my-name"
-						ref={nameInputRef}
-						type="text"
-						value={initialName}
-						maxlength={40}
-						onInput={(e) => onNameInput((e.target as HTMLInputElement).value)}
-					/>
-				</label>
-				<label class="spectator-toggle">
-					<input
-						id="spectator"
-						type="checkbox"
-						checked={isSpectator}
-						onChange={(e) =>
-							onSpectatorChange((e.target as HTMLInputElement).checked)
-						}
-					/>
-					{t.room.spectatorOnly}
-				</label>
-			</div>
+		<div class="room-tools">
+			<p
+				id="connection-status"
+				class={status === "connected" ? "status" : "status status-alert"}
+				role="status"
+			>
+				{statusText(status)}
+			</p>
+			<details class="corner-menu room-menu" id="invite-menu">
+				<summary class="corner-menu-button">{t.room.invite}</summary>
+				<div class="room-menu-panel">
+					<p class="room-code">
+						{t.room.roomCode} <code>{roomId}</code>
+					</p>
+					<CopyLinkButton />
+					<RoomQrCode />
+				</div>
+			</details>
+			<details class="corner-menu room-menu" id="me-menu">
+				<summary class="corner-menu-button" aria-label={t.room.meMenu(myName)}>
+					<bdi class="me-name">{myName}</bdi>
+				</summary>
+				<div class="room-menu-panel me">
+					<label>
+						{t.room.displayName}
+						<input
+							id="my-name"
+							ref={nameInputRef}
+							type="text"
+							value={initialName}
+							maxlength={40}
+							onInput={(e) => onNameInput((e.target as HTMLInputElement).value)}
+						/>
+					</label>
+					<label class="spectator-toggle">
+						<input
+							id="spectator"
+							type="checkbox"
+							checked={isSpectator}
+							onChange={(e) =>
+								onSpectatorChange((e.target as HTMLInputElement).checked)
+							}
+						/>
+						{t.room.spectatorOnly}
+					</label>
+				</div>
+			</details>
 		</div>
 	</header>
 );
@@ -229,91 +268,49 @@ const CopyLinkButton: FC = () => {
 	);
 };
 
-const Participants: FC<{
-	participants: Participant[];
+/** 公開とリセット。今できる方だけを、いつも同じ場所に出す */
+const MainAction: FC<{
 	revealed: boolean;
-	userId: string;
-}> = ({ participants, revealed, userId }) => (
-	<section
-		class="participants"
-		id="participants"
-		// 公開後は票の数字だけが次々に読まれてしまうので、まとめ (VoteResultSummary) に任せる
-		aria-live={revealed ? "off" : "polite"}
-	>
-		{participants.map((p) => (
-			<ParticipantCard
-				key={p.id}
-				participant={p}
-				revealed={revealed}
-				isMe={p.id === userId}
-			/>
-		))}
-	</section>
-);
-
-const ParticipantCard: FC<{
-	participant: Participant;
-	revealed: boolean;
-	isMe: boolean;
-}> = ({ participant: p, revealed, isMe }) => {
-	const classes = ["participant"];
-	if (p.isSpectator) classes.push("spectator");
-
-	return (
-		<div class={classes.join(" ")}>
-			<div class="name">{isMe ? t.room.me(p.name) : p.name}</div>
-			<VoteSlot participant={p} revealed={revealed} />
-		</div>
-	);
-};
-
-const VoteSlot: FC<{ participant: Participant; revealed: boolean }> = ({
-	participant: p,
-	revealed,
-}) => {
-	if (!revealed) {
-		return p.hasVoted ? (
-			<div class="vote-slot face-down">
-				<span class="visually-hidden">{t.room.hasVoted}</span>
-			</div>
-		) : (
-			<div class="vote-slot"></div>
-		);
-	}
-	// 観戦者の票は数えないので、表を向けたカードにはしない
-	if (p.isSpectator) return <div class="vote-slot">👀 {p.vote ?? ""}</div>;
-	if (p.vote === null) return <div class="vote-slot">-</div>;
-	return <div class="vote-slot face-up">{p.vote}</div>;
-};
-
-const Actions: FC<{
-	revealed: boolean;
-	resetDisabled: boolean;
+	waiting: number;
+	highlightReset: boolean;
 	onReveal: () => void;
 	onReset: () => void;
-	children?: Child;
-}> = ({ revealed, resetDisabled, onReveal, onReset, children }) => (
-	<div class="actions">
+}> = ({ revealed, waiting, highlightReset, onReveal, onReset }) => {
+	const changedAt = useRef({ revealed, at: 0 });
+	if (changedAt.current.revealed !== revealed) {
+		changedAt.current = { revealed, at: Date.now() };
+	}
+	const [, redraw] = useState(0);
+	const locked = Date.now() - changedAt.current.at < ACTION_LOCK_MS;
+	useLayoutEffect(() => {
+		if (!locked) return;
+		const id = setTimeout(() => redraw(Date.now()), ACTION_LOCK_MS);
+		return () => clearTimeout(id);
+	}, [revealed]);
+
+	const highlight = revealed ? highlightReset : waiting === 0;
+	const early = !revealed && waiting > 0;
+	return (
 		<button
-			id="reveal"
+			id={revealed ? "reset" : "reveal"}
 			type="button"
-			class={revealed ? "secondary" : ""}
-			onClick={onReveal}
+			class={highlight ? "main-action" : "main-action secondary"}
+			// disabled にすると、押した直後にフォーカスが失われる
+			aria-disabled={locked ? "true" : undefined}
+			onClick={() => {
+				if (Date.now() - changedAt.current.at < ACTION_LOCK_MS) return;
+				if (revealed) onReset();
+				else onReveal();
+			}}
 		>
-			{t.room.reveal}
+			{revealed
+				? t.room.reset
+				: early
+					? t.room.revealEarly(waiting)
+					: t.room.reveal}
 		</button>
-		<button
-			id="reset"
-			type="button"
-			class={revealed ? "" : "secondary"}
-			disabled={resetDisabled}
-			onClick={onReset}
-		>
-			{t.room.reset}
-		</button>
-		{children}
-	</div>
-);
+	);
+};
 
 const TIMER_TICK_MS = 250;
 
@@ -326,7 +323,7 @@ function formatRemaining(ms: number): string {
 
 /**
  * 部屋で共有するカウントダウン。誰が開始/停止しても全員の画面に反映される。
- * `.actions` の中に置く前提で、長さの選択肢は flex-basis: 100% で操作ボタンの下の行に折り返す。
+ * `.actions` の中に置く前提で、長さの選択肢は flex-basis: 100% で操作ボタンの上の行に出す。
  */
 const Timer: FC<{
 	timer: RoomState["timer"];

@@ -1,0 +1,187 @@
+/**
+ * カードを置くテーブル。公開前は1人に1枚の席、公開後は同じカードを束ねて小さい順に並べる。
+ * 結果を言葉で伝えるのは VoteResultSummary に任せる。
+ */
+import type { Child, FC } from "hono/jsx/dom";
+import { CARD_DECK, type CardValue, type RoomState } from "../types";
+import type { VoteOutcome } from "../vote-stats";
+import { t } from "./locale";
+
+type Participant = RoomState["participants"][number];
+
+/** これより多いと、待っている人の名前を並べても読みきれない */
+const MAX_WAITING_NAMES = 2;
+/** 束ねて見せる枚数の上限。フラッシュの手と同じ5枚 */
+const MAX_FAN = 5;
+
+const displayName = (p: Participant, userId: string) =>
+	p.id === userId ? t.room.me(p.name) : p.name;
+
+export const Table: FC<{
+	state: RoomState | null;
+	outcome: VoteOutcome | null;
+	userId: string;
+	/** 公開結果のまとめ。読み上げのため、公開前も置いておく */
+	summary: Child;
+	/** 自分しかいないときに出す、招待の案内 */
+	invite: Child;
+}> = ({ state, outcome, userId, summary, invite }) => {
+	const participants = state?.participants ?? [];
+	const revealed = state?.revealed ?? false;
+	const voters = participants.filter((p) => !p.isSpectator);
+	const alone = state !== null && participants.length < 2 && !revealed;
+	const classes = ["table"];
+	if (outcome?.kind === "unanimous") classes.push("table-flush");
+
+	return (
+		<section class={classes.join(" ")}>
+			{state && !revealed && !alone && <Progress voters={voters} />}
+			{summary}
+			<div
+				id="participants"
+				class={revealed ? "vote-groups" : "seats"}
+				// 公開後は票の数字だけが次々に読まれてしまうので、まとめ (VoteResultSummary) に任せる
+				aria-live={revealed ? "off" : "polite"}
+			>
+				{revealed ? (
+					<VoteGroups voters={voters} outcome={outcome} userId={userId} />
+				) : (
+					voters.map((p) => (
+						<div key={p.id} class="participant">
+							<div class="name">{displayName(p, userId)}</div>
+							{p.hasVoted ? (
+								<div class="vote-slot face-down">
+									<span class="visually-hidden">{t.room.hasVoted}</span>
+								</div>
+							) : (
+								<div class="vote-slot">{t.room.notYet}</div>
+							)}
+						</div>
+					))
+				)}
+			</div>
+			<Spectators
+				spectators={participants.filter((p) => p.isSpectator)}
+				userId={userId}
+			/>
+			{alone && invite}
+		</section>
+	);
+};
+
+const Progress: FC<{ voters: Participant[] }> = ({ voters }) => {
+	const waiting = voters.filter((p) => !p.hasVoted);
+	const names = waiting.map((p) => p.name).join(t.room.result.nameSeparator);
+	return (
+		<div class="table-head">
+			<p class="table-title">
+				{t.room.progress(voters.length - waiting.length, voters.length)}
+			</p>
+			<p class="table-note">
+				{waiting.length === 0
+					? voters.length > 0 && t.room.everyoneVoted
+					: waiting.length <= MAX_WAITING_NAMES
+						? t.room.waitingFor(names)
+						: t.room.waitingCount(waiting.length)}
+			</p>
+		</div>
+	);
+};
+
+const VoteGroups: FC<{
+	voters: Participant[];
+	outcome: VoteOutcome | null;
+	userId: string;
+}> = ({ voters, outcome, userId }) => {
+	const groups = CARD_DECK.map((value) => ({
+		value,
+		people: voters.filter((p) => p.vote === value),
+	})).filter(({ people }) => people.length > 0);
+	const notVoted = voters.filter((p) => p.vote === null);
+
+	return (
+		<>
+			{groups.map(({ value, people }) => {
+				const end = endLabel(value, outcome);
+				return (
+					<div key={value} class={end ? "vote-group end" : "vote-group"}>
+						<Fan
+							value={value}
+							count={outcome?.kind === "unanimous" ? people.length : 1}
+						/>
+						<div class="group-people">
+							{end && <span class="end-label">{end}</span>}
+							<Names people={people} userId={userId} />
+						</div>
+						{people.length > 1 && (
+							<span class="group-count">{t.room.people(people.length)}</span>
+						)}
+					</div>
+				);
+			})}
+			{notVoted.length > 0 && (
+				<div key="none" class="vote-group no-vote">
+					<div class="vote-slot">-</div>
+					<div class="group-people">
+						<Names people={notVoted} userId={userId} />
+					</div>
+				</div>
+			)}
+		</>
+	);
+};
+
+function endLabel(value: CardValue, outcome: VoteOutcome | null) {
+	if (outcome?.kind !== "split") return undefined;
+	if (value === outcome.min) return t.room.result.lowest;
+	if (value === outcome.max) return t.room.result.highest;
+	return undefined;
+}
+
+const Fan: FC<{ value: CardValue; count: number }> = ({ value, count }) => {
+	const shown = Math.min(count, MAX_FAN);
+	return (
+		<div class={shown > 1 ? "fan" : "fan single"}>
+			{Array.from({ length: shown }, (_, i) => (
+				<div
+					key={i}
+					class="vote-slot face-up"
+					style={{ "--tilt": `${(i - (shown - 1) / 2) * 13}deg` }}
+					// 同じ数字が枚数分だけ読まれるのを防ぐ
+					aria-hidden={i > 0 ? "true" : undefined}
+				>
+					{value}
+				</div>
+			))}
+		</div>
+	);
+};
+
+const Names: FC<{ people: Participant[]; userId: string }> = ({
+	people,
+	userId,
+}) => (
+	<ul class="group-names">
+		{people.map((p) => (
+			<li key={p.id} class="participant">
+				<bdi class="name">{displayName(p, userId)}</bdi>
+			</li>
+		))}
+	</ul>
+);
+
+const Spectators: FC<{ spectators: Participant[]; userId: string }> = ({
+	spectators,
+	userId,
+}) =>
+	spectators.length > 0 ? (
+		<p class="spectators">
+			👀 {t.room.spectating}{" "}
+			{spectators.map((p) => (
+				<span key={p.id} class="participant spectator">
+					<bdi class="name">{displayName(p, userId)}</bdi>
+					{p.vote !== null && ` (${p.vote})`}
+				</span>
+			))}
+		</p>
+	) : null;
