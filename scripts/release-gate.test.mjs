@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changedFiles, decide, mergedPull } from "./release-gate.mjs";
+import {
+	changedFiles,
+	decide,
+	mergedPull,
+	requireMerged,
+} from "./release-gate.mjs";
 
 const bot = { login: "github-actions[bot]" };
 const ok = {
@@ -23,6 +28,15 @@ test("小さな修正は、GitHub Actions がマージしても本番へ出す",
 	assert.equal(by(bot), true);
 	assert.equal(by(bot, ok.pull.labels), false);
 	assert.equal(by({ login: "other" }), false);
+});
+
+test("小さな修正の後に公開できなければ、理由を付けて止める", () => {
+	const go = { release: true };
+	const skip = { release: false };
+	assert.equal(requireMerged(skip, { sha: "a" }), skip);
+	assert.equal(requireMerged(go, { sha: "a", expected: "a" }), go);
+	assert.ok(requireMerged(go, { sha: "b", expected: "a" }).reason);
+	assert.ok(requireMerged(skip, { sha: "a", expected: "a" }).reason);
 });
 
 test("候補でないマージは、理由なしで対象外にする", () => {

@@ -10,6 +10,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      merged_sha:
+        description: small-fix.yml がマージしたコミット
+        required: true
 
 permissions:
   contents: read
@@ -21,6 +25,8 @@ defaults:
 
 jobs:
   gate:
+    # workflow_dispatch はブランチを選べるので、main にある判定だけを使わせる
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,6 +45,7 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          MERGED_SHA: ${{ inputs.merged_sha }}
         run: node scripts/release-gate.mjs
 
       - name: Stop if the candidate is not releasable

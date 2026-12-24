@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 
 export const CANDIDATE_LABEL = "auto-release";
 export const DEMO_STATUS_CONTEXT = "demo";
-const CALVER = /^\d{4}\.\d{1,2}\.\d+$/;
+export const CALVER = /^\d{4}\.\d{1,2}\.\d+$/;
 
 // 配信される内容に影響しないファイル。候補の承認待ちの間に、手順や方針のPRを先にマージできるようにする。
 const NOT_DEPLOYED = /^(docs\/|\.claude\/|[^/]+\.md$)/;
@@ -40,6 +40,29 @@ export function mergedPull(pulls, sha) {
 		);
 	}
 	return candidates[0] ?? merged[0];
+}
+
+export function tagExists(repo, version) {
+	return api(`repos/${repo}/git/matching-refs/tags/v${version}`).some(
+		({ ref }) => ref === `refs/tags/v${version}`,
+	);
+}
+
+/**
+ * small-fix.yml から始めたときは、マージしたコミットを必ず公開する。
+ * 対象外のまま静かに終わると、マージしたのに公開されていないことに誰も気づけない。
+ */
+export function requireMerged(result, { sha, expected }) {
+	if (!expected) return result;
+	if (sha !== expected) {
+		return {
+			release: false,
+			reason: "公開を始める前に、main へ別の変更が入りました。",
+		};
+	}
+	return result.release || result.reason
+		? result
+		: { release: false, reason: "マージしたPRが見つかりません。" };
 }
 
 /**
@@ -83,7 +106,7 @@ export function decide({ pull, owner, changes, statuses, version, tagExists }) {
 	return { release: true };
 }
 
-function api(path) {
+export function api(path) {
 	return JSON.parse(execFileSync("gh", ["api", path], { encoding: "utf8" }));
 }
 
@@ -92,6 +115,7 @@ function main() {
 		GITHUB_REPOSITORY: repo,
 		GITHUB_SHA: sha,
 		GITHUB_OUTPUT,
+		MERGED_SHA: expected,
 	} = process.env;
 	const found = mergedPull(api(`repos/${repo}/commits/${sha}/pulls`), sha);
 	// 一覧には merged_by が含まれないので取り直す
@@ -116,11 +140,10 @@ function main() {
 				`repos/${repo}/commits/${pull.head.sha}/statuses?per_page=100`,
 			),
 			version,
-			tagExists: api(`repos/${repo}/git/matching-refs/tags/v${version}`).some(
-				({ ref }) => ref === `refs/tags/v${version}`,
-			),
+			tagExists: tagExists(repo, version),
 		});
 	}
+	result = requireMerged(result, { sha, expected });
 	// version は候補の package.json、reason はファイル名を含む。改行で別の出力を作られないようにする
 	const outputs = {
 		release: result.release,

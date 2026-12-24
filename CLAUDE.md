@@ -46,6 +46,7 @@ pnpm cf-typegen    # wrangler.jsonc からBindingsの型を生成
 オーナーがまとめて出すと選んだDependabotのPRは、[条件](.claude/skills/auto-dev/bundle.md#入れられるpr)を満たすものだけを、チェックアウトせずに `git merge` で取り込む。
 
 PRはdraftで作り、[`pr-review` スキル](.claude/skills/pr-review/SKILL.md)のレビューで新しい指摘がなくなってからオープンし、オーナーにレビューを依頼すること。
+例外は、夜間の手順で作った[小さな修正](docs/AUTO_RELEASE.md#小さな修正)だけで、GitHub Actionsが条件を確かめてマージする。
 
 ## ローカル開発時のシークレット
 
