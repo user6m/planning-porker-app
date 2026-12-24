@@ -35,7 +35,7 @@ function statusText({
 	}
 	if (revealed) {
 		if (missed) return text.missed(missed);
-		return choice ? text.locked : text.lockedNoVote;
+		return choice ? text.locked(choice.value) : text.lockedNoVote;
 	}
 	if (choice) {
 		if (!choice.confirmed) return text.sending(choice.value);
@@ -51,9 +51,37 @@ export const Hand: FC<HandProps> = (props) => {
 	const { revealed, connected, myVote, onVote } = props;
 	const { choice } = myVote;
 	const locked = revealed !== false;
-	const recorded = choice?.confirmed && (connected || revealed);
+	const recorded = choice?.confirmed && connected;
 	const sending =
-		connected && !revealed && choice?.confirmed === false ? choice.value : null;
+		connected && choice?.confirmed === false ? choice.value : null;
+
+	// 公開すると手札を畳むので、押していたカードごとフォーカスが失われる。消える前に覚えておき、文に移す
+	const wasLocked = useRef(locked);
+	const moveFocus = useRef(false);
+	if (locked && !wasLocked.current) {
+		moveFocus.current =
+			document.activeElement?.closest("#cards") !== null &&
+			document.activeElement !== null;
+	}
+	wasLocked.current = locked;
+	useLayoutEffect(() => {
+		if (!moveFocus.current) return;
+		moveFocus.current = false;
+		document.getElementById("hand-status")?.focus();
+	}, [locked]);
+
+	if (revealed) {
+		return (
+			<div class="my-result">
+				{choice && (
+					<span class="my-card" aria-hidden="true">
+						{choice.value}
+					</span>
+				)}
+				<HandStatus text={statusText(props)} sending={null} />
+			</div>
+		);
+	}
 
 	return (
 		<>
@@ -62,7 +90,9 @@ export const Hand: FC<HandProps> = (props) => {
 			<div class="cards" id="cards" role="group" aria-label={t.room.hand.label}>
 				{CARD_DECK.map((value) => {
 					const mine = value === choice?.value;
+					const note = t.room.hand.cardNotes[value];
 					const classes = ["card-btn"];
+					if (note) classes.push("card-word");
 					if (mine) classes.push(recorded ? "recorded" : "pending");
 					return (
 						<button
@@ -83,6 +113,7 @@ export const Hand: FC<HandProps> = (props) => {
 								</span>
 							)}
 							{value}
+							{note && <span class="card-note">{note}</span>}
 						</button>
 					);
 				})}
@@ -107,7 +138,7 @@ const HandStatus: FC<{ text: string; sending: CardValue | null }> = ({
 	}, [sending]);
 
 	return (
-		<p id="hand-status" class="hand-status" role="status">
+		<p id="hand-status" class="hand-status" role="status" tabindex={-1}>
 			{shown.current}
 		</p>
 	);

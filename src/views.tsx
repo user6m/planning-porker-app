@@ -126,7 +126,7 @@ const RecentRooms: FC<{ locale: Locale; rooms: RecentRoom[] }> = ({
 }) => {
 	const t = messagesFor(locale);
 	return (
-		<section class="card">
+		<section class="card recent">
 			<h2>{t.home.recentHeading}</h2>
 			<p class="hint">{t.home.recentHint(RECENT_ROOM_DAYS)}</p>
 			<ul class="recent-rooms">
@@ -155,61 +155,67 @@ const HomePage: FC<{
 	const t = messagesFor(locale);
 	return (
 		<main class="page page-home">
-			<div class="flush-hand" aria-hidden="true">
-				{FLUSH_HAND.map((value) => (
-					<span>{value}</span>
-				))}
+			<header class="home-table">
+				<div class="flush-hand" aria-hidden="true">
+					{FLUSH_HAND.map((value) => (
+						<span>{value}</span>
+					))}
+				</div>
+				<h1 class="app-name">{t.appName}</h1>
+				<p class="lead">{t.tagline}</p>
+			</header>
+			<div class="home-body">
+				{error ? <p class="error">{error}</p> : null}
+				{recentRooms.length > 0 ? (
+					<RecentRooms locale={locale} rooms={recentRooms} />
+				) : null}
+				<section class="card">
+					<h2>{t.home.createHeading}</h2>
+					<form method="post" action="/rooms">
+						<label>
+							{t.home.roomNameLabel}
+							<input
+								type="text"
+								name="roomName"
+								value={defaultRoomName}
+								placeholder={t.home.roomNamePlaceholder}
+								maxlength={100}
+								required
+							/>
+						</label>
+						<label>
+							{t.home.hostNameLabel}
+							<input
+								type="text"
+								name="hostName"
+								value={session.name}
+								maxlength={40}
+								required
+							/>
+						</label>
+						<button type="submit">{t.home.createButton}</button>
+					</form>
+				</section>
+				<section class="card">
+					<h2>{t.home.joinHeading}</h2>
+					<p class="hint">{t.home.joinQrHint}</p>
+					<form method="get" action="/rooms/join">
+						<label>
+							{t.home.roomCodeLabel}
+							<input
+								type="text"
+								name="roomId"
+								placeholder={t.home.roomCodePlaceholder}
+								maxlength={16}
+								required
+							/>
+						</label>
+						<button type="submit" class="secondary">
+							{t.home.joinButton}
+						</button>
+					</form>
+				</section>
 			</div>
-			<h1 class="app-name">{t.appName}</h1>
-			<p class="lead">{t.tagline}</p>
-			{error ? <p class="error">{error}</p> : null}
-			{recentRooms.length > 0 ? (
-				<RecentRooms locale={locale} rooms={recentRooms} />
-			) : null}
-			<section class="card">
-				<h2>{t.home.createHeading}</h2>
-				<form method="post" action="/rooms">
-					<label>
-						{t.home.roomNameLabel}
-						<input
-							type="text"
-							name="roomName"
-							value={defaultRoomName}
-							placeholder={t.home.roomNamePlaceholder}
-							maxlength={100}
-							required
-						/>
-					</label>
-					<label>
-						{t.home.hostNameLabel}
-						<input
-							type="text"
-							name="hostName"
-							value={session.name}
-							maxlength={40}
-							required
-						/>
-					</label>
-					<button type="submit">{t.home.createButton}</button>
-				</form>
-			</section>
-			<section class="card">
-				<h2>{t.home.joinHeading}</h2>
-				<p class="hint">{t.home.joinQrHint}</p>
-				<form method="get" action="/rooms/join">
-					<label>
-						{t.home.roomCodeLabel}
-						<input
-							type="text"
-							name="roomId"
-							placeholder={t.home.roomCodePlaceholder}
-							maxlength={16}
-							required
-						/>
-					</label>
-					<button type="submit">{t.home.joinButton}</button>
-				</form>
-			</section>
 		</main>
 	);
 };
