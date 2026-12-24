@@ -185,6 +185,7 @@ public/
   favicon.svg                 # アイコンの元の絵。変えたら favicon.ico と apple-touch-icon.png も作り直す
   favicon.ico                 # SVG に対応しないブラウザ用
   apple-touch-icon.png        # iPhone のホーム画面用
+  link-preview.png            # リンクを貼ったときの画像。元の絵は docs/images/link-preview.svg
 dist/                         # vite build の出力（git 管理外。Workers Static Assets の配信元）
 vite.config.ts                # ブラウザ側バンドルの設定
 docs/

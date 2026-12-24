@@ -138,7 +138,7 @@ public/
   style.css                   # 静的ファイルのソース（vite build が dist/ にコピー）
   favicon.svg                 # アイコンの元の絵。変えたら favicon.ico と apple-touch-icon.png も作り直す
   favicon.ico                 # SVG に対応しないブラウザ用（16/32/48px）
-  link-preview.png            # リンクを貼ったときの画像（1200×630px）。元の絵は docs/images/link-preview.svg
+  link-preview.png            # リンクを貼ったときの画像（1200×630px）。元の絵 docs/images/link-preview.svg を変えたら作り直す
   apple-touch-icon.png        # iPhone のホーム画面用（180px。角は iOS が丸めるので四角のまま）
 dist/                         # vite build の出力（git 管理外。wrangler の assets.directory）
 vite.config.ts                # ブラウザ側バンドルの設定

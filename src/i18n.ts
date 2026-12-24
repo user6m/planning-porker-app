@@ -464,17 +464,18 @@ export interface LinkPreview {
 /**
  * リンクの内容を読みに来るサービスは、見る人の言語を伝えないことが多い。
  * 出し分けると片方の人が読めないので、日本語と英語を並べる。
+ * 途中で省略されることも多いので、大事なことは両方の言語とも前に置く。
  */
 export const LINK_PREVIEWS: Record<"home" | "room", LinkPreview> = {
 	home: {
 		title: `${ja.appName} / ${en.appName}`,
 		description:
-			"登録不要で、チームの見積もりを始められます。カードを一斉に開き、票が割れたら、誰から話を聞くかが分かります。 / Estimate as a team, no sign-up needed. Reveal your cards together and see whom to ask when votes split.",
+			"登録不要 / No sign-up. カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。 / Reveal estimate cards together and see whom to ask when votes split.",
 	},
 	room: {
-		title: `見積もりに招待されています / You're invited to estimate`,
+		title: "チームの見積もりへの招待 / Join your team's estimation",
 		description:
-			"カードを1枚選んで、全員で一斉に開きます。登録不要。 / Pick a card, then everyone reveals together. No sign-up needed.",
+			"登録不要 / No sign-up. カードを1枚選んで、全員で一斉に開きます。 / Pick a card, then everyone reveals together.",
 	},
 };
 
