@@ -8,6 +8,7 @@ import type {
 } from "../types";
 import { type MyVote, NO_VOTE, reconcile } from "./my-vote";
 import { type RevealWatch, watchReveal } from "./reveal-watch";
+import { loadChoice, saveChoice } from "./saved-room";
 
 /** 文言にすると表示言語の切り替えに追従できないので、描画するときに文にする */
 export type ConnectionStatus =
@@ -22,7 +23,8 @@ export type ConnectionStatus =
  * - 接続直後と再接続時に `getJoinMessage()` で作った join メッセージを送る
  *   (毎レンダー ref を更新するので、常に最新の表示名/観戦フラグが使われる)。
  * - 切断されたら 500ms → 2倍 → 最大 8000ms のバックオフで再接続する (接続成功で 500ms に戻る)。
- * - 選んだカードはタブを開いている間だけ覚え、同じ回に再接続したら送り直す (./my-vote.ts)。
+ * - 選んだカードはタブを開いている間だけ覚え、同じ回に再接続か再読み込みをしたら送り直す
+ *   (./my-vote.ts、./saved-room.ts)。
  */
 export function useRoomSocket(
 	roomId: string,
@@ -31,9 +33,12 @@ export function useRoomSocket(
 	const [state, setState] = useState<RoomState | null>(null);
 	const [status, setStatus] = useState<ConnectionStatus>(null);
 	const [connected, setConnected] = useState(false);
-	const [myVote, setMyVote] = useState<MyVote>(NO_VOTE);
+	const [myVote, setMyVote] = useState<MyVote>(() => ({
+		...NO_VOTE,
+		choice: loadChoice(roomId),
+	}));
 	// 届いた状態と突き合わせるのは描画の外なので、最新値を ref で持つ
-	const myVoteRef = useRef<MyVote>(NO_VOTE);
+	const myVoteRef = useRef<MyVote>(myVote);
 	const revealWatchRef = useRef<RevealWatch | null>(null);
 	const [revealWatch, setRevealWatch] = useState<RevealWatch | null>(null);
 	const roundRef = useRef<number | null>(null);
@@ -58,13 +63,12 @@ export function useRoomSocket(
 		(value: CardValue) => {
 			const round = roundRef.current;
 			if (round === null) return;
-			updateMyVote({
-				...NO_VOTE,
-				choice: { value, round, confirmed: false },
-			});
+			const choice = { value, round, confirmed: false };
+			updateMyVote({ ...NO_VOTE, choice });
+			saveChoice(roomId, choice);
 			send({ type: "vote", value, round });
 		},
-		[send, updateMyVote],
+		[roomId, send, updateMyVote],
 	);
 
 	// useEffect は requestAnimationFrame 経由で遅延実行され、バックグラウンドタブでは止まってしまう。
@@ -115,6 +119,8 @@ export function useRoomSocket(
 						missed: missed ?? (revealed && !newRound ? previous.missed : null),
 						wasReset: !revealed && !choice && (newRound || previous.wasReset),
 					});
+					// 公開後は送り直せないので、残しておく理由がない
+					saveChoice(roomId, revealed ? null : choice);
 					if (choice && resend) {
 						send({ type: "vote", value: choice.value, round });
 					}

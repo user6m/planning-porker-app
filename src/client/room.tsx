@@ -6,6 +6,7 @@ import { Hand } from "./hand";
 import { enableLanguageSwitch } from "./language-switch";
 import { t, useLocale } from "./locale";
 import { RoomQrCode } from "./qr-code";
+import { loadSpectator, saveSpectator } from "./saved-room";
 import { type ConnectionStatus, useRoomSocket } from "./use-room-socket";
 import { VoteResultSummary } from "./vote-result";
 
@@ -20,12 +21,12 @@ export const RoomApp: FC<{
 	initialName: string;
 }> = ({ roomId, userId, initialName }) => {
 	useLocale();
-	const [isSpectator, setIsSpectator] = useState(false);
+	const [isSpectator, setIsSpectator] = useState(() => loadSpectator(roomId));
 	// 表示名の input は非制御 (再描画で IME 入力中の値を上書きしない) なので、最新値は ref で持つ
 	const nameRef = useRef(initialName);
 	const nameInputRef = useRef<HTMLInputElement>(null);
 	const sessionNameRef = useRef(initialName);
-	const spectatorRef = useRef(false);
+	const spectatorRef = useRef(isSpectator);
 	const renameTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
 		undefined,
 	);
@@ -57,6 +58,7 @@ export const RoomApp: FC<{
 	const onSpectatorChange = (checked: boolean) => {
 		// setState はマイクロタスクでまとめて反映されるため、送信にはイベントの値をそのまま使う
 		spectatorRef.current = checked;
+		saveSpectator(roomId, checked);
 		setIsSpectator(checked);
 		send({ type: "join", name: displayName(), isSpectator: checked });
 	};
