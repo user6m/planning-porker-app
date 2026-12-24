@@ -130,7 +130,7 @@ function pick<T>(items: readonly T[], n: number): T {
 	return items[n % items.length] as T;
 }
 
-/** 人に割り当てる名前なので、けなす言葉に使われやすい動物（ブタ、サル、ヘビなど）は入れない。 */
+/** 人に割り当てる名前なので、日本語か英語で、けなす言葉や俗語になる動物（ブタ、サル、カモ、タコなど）は入れない。 */
 const GUEST_ANIMALS = [
 	{ emoji: "🐶", ja: "イヌ", en: "Dog" },
 	{ emoji: "🐱", ja: "ネコ", en: "Cat" },
@@ -143,7 +143,7 @@ const GUEST_ANIMALS = [
 	{ emoji: "🐯", ja: "トラ", en: "Tiger" },
 	{ emoji: "🦁", ja: "ライオン", en: "Lion" },
 	{ emoji: "🐺", ja: "オオカミ", en: "Wolf" },
-	{ emoji: "🦝", ja: "アライグマ", en: "Raccoon" },
+	{ emoji: "🦈", ja: "サメ", en: "Shark" },
 	{ emoji: "🐴", ja: "ウマ", en: "Horse" },
 	{ emoji: "🦓", ja: "シマウマ", en: "Zebra" },
 	{ emoji: "🦒", ja: "キリン", en: "Giraffe" },
@@ -157,15 +157,15 @@ const GUEST_ANIMALS = [
 	{ emoji: "🐧", ja: "ペンギン", en: "Penguin" },
 	{ emoji: "🦉", ja: "フクロウ", en: "Owl" },
 	{ emoji: "🦅", ja: "ワシ", en: "Eagle" },
-	{ emoji: "🦆", ja: "カモ", en: "Duck" },
+	{ emoji: "🦭", ja: "アザラシ", en: "Seal" },
 	{ emoji: "🦢", ja: "ハクチョウ", en: "Swan" },
 	{ emoji: "🦜", ja: "オウム", en: "Parrot" },
 	{ emoji: "🦚", ja: "クジャク", en: "Peacock" },
 	{ emoji: "🦩", ja: "フラミンゴ", en: "Flamingo" },
-	{ emoji: "🐤", ja: "ヒヨコ", en: "Chick" },
+	{ emoji: "🐲", ja: "リュウ", en: "Dragon" },
 	{ emoji: "🐬", ja: "イルカ", en: "Dolphin" },
 	{ emoji: "🐢", ja: "カメ", en: "Turtle" },
-	{ emoji: "🐙", ja: "タコ", en: "Octopus" },
+	{ emoji: "🦄", ja: "ユニコーン", en: "Unicorn" },
 	{ emoji: "🦑", ja: "イカ", en: "Squid" },
 	{ emoji: "🦀", ja: "カニ", en: "Crab" },
 	{ emoji: "🐠", ja: "ネッタイギョ", en: "Fish" },
@@ -190,7 +190,7 @@ function animalGuestName(n: number, locale: Locale): string {
 const ZOO_MOODS = [
 	{ ja: "ねむたい", en: "Sleepy" },
 	{ ja: "きまぐれな", en: "Whimsical" },
-	{ ja: "ないしょの", en: "Secret" },
+	{ ja: "ないしょの", en: "Hush-Hush" },
 	{ ja: "さまよう", en: "Wandering" },
 	{ ja: "ひかる", en: "Glowing" },
 	{ ja: "ふわふわの", en: "Fluffy" },
