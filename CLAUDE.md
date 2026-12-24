@@ -176,7 +176,6 @@ test/
   日本語だけ足して英語を忘れると型エラーになる。
 - サーバー側は `messagesFor(locale)`、ブラウザ側は `src/client/locale.ts` の `t` から参照する
   （ブラウザ側の言語はサーバーが出力した `<html lang>` から読む）。
-- 部屋の中では開き直さずに言語が替わるので、`t` から取り出した文をモジュールの定数や state に持たない。
 - 表示言語の決定順は「`pp_lang` Cookie（`/lang/:locale` で切り替え）→ `Accept-Language` → 既定の日本語」。
 - Durable Object はユーザーの言語を知らないので、エラーは文言ではなく `ErrorCode`（`src/types.ts`）を送り、
   ブラウザ側で `t.errors[code]` に変換する。
