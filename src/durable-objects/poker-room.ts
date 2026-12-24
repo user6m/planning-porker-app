@@ -29,7 +29,7 @@ function emptyRoom(): StoredRoom {
 }
 
 /**
- * 1つのプランニングポーカーの「セッション（部屋）」を表す Durable Object。
+ * 1つの見積もりの「セッション（部屋）」を表す Durable Object。
  *
  * - 部屋ごとに1インスタンスが作られ、参加者全員のWebSocket接続をこのインスタンスが集約する。
  * - 状態（参加者・投票）はメモリではなく `ctx.storage` に保存するため、

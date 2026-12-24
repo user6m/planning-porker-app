@@ -64,6 +64,27 @@ h1 {
 	margin: 0 0 0.25rem;
 }
 
+/* 名称が途中で折り返すと読みにくいので、幅320pxでもアプリの名称が1行に収まる大きさまで縮める */
+.app-name,
+#room-name {
+	font-size: clamp(1.25rem, 7vw, 2rem);
+	overflow-wrap: anywhere;
+}
+
+.app-name {
+	word-break: keep-all;
+}
+
+/* 折り返すときに、最後の1文字だけが次の行に残らないようにする */
+#room-name {
+	text-wrap: balance;
+}
+
+/* 狭い画面で、縮めたアプリの名称より目立たないようにする */
+.page-home h2 {
+	font-size: clamp(1.1rem, 5.6vw, 1.5rem);
+}
+
 .lead {
 	color: var(--muted);
 	margin-top: 0;
@@ -292,7 +313,11 @@ button.secondary {
 
 .participants {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+	/* 既定の名前がほぼ1行に収まる幅。狭い画面でも2列は保つ */
+	grid-template-columns: repeat(
+		auto-fill,
+		minmax(min(9.5rem, calc(50% - 0.375rem)), 1fr)
+	);
 	gap: 0.75rem;
 	margin-bottom: 2rem;
 }
@@ -448,14 +473,22 @@ button.secondary {
 	border-radius: 10px;
 	padding: 0.75rem;
 	text-align: center;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
 }
 
+/* 既定の名前は末尾の数字で見分けるので、1行で省略しない。動物の名前の途中では折らない */
 .participant .name {
 	font-weight: 600;
 	font-size: 0.9rem;
+	line-height: 1.4;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	word-break: keep-all;
+	overflow-wrap: anywhere;
 }
 
 .participant .vote-slot {

@@ -12,7 +12,7 @@ function makeApp() {
 	});
 	app.post("/rename", async (c) => {
 		const session = await getOrCreateSession(c, resolveLocale(c));
-		const renamed = { ...session, name: "リネーム後" };
+		const renamed = { ...session, name: c.req.query("name") ?? "リネーム後" };
 		await persistSession(c, renamed);
 		return c.json(renamed);
 	});
@@ -31,7 +31,7 @@ describe("session cookie", () => {
 
 		const body = await res.json<{ userId: string; name: string }>();
 		expect(body.userId).toMatch(/^[0-9a-f-]{36}$/);
-		expect(body.name).toMatch(/^ゲスト\d{4}$/);
+		expect(body.name).toMatch(/^\p{Emoji} [ァ-ー]+\d{2}$/u);
 	});
 
 	it("names a new guest in the language of the request", async () => {
@@ -42,7 +42,7 @@ describe("session cookie", () => {
 			testEnv,
 		);
 		const body = await res.json<{ name: string }>();
-		expect(body.name).toMatch(/^Guest\d{4}$/);
+		expect(body.name).toMatch(/^\p{Emoji} [A-Z][a-z]+\d{2}$/u);
 	});
 
 	it("renames an undecided guest in the language of the request", async () => {
@@ -57,9 +57,30 @@ describe("session cookie", () => {
 			testEnv,
 		);
 		const secondBody = await second.json<{ name: string }>();
-		// 番号は引き継いだまま、ゲスト名だけが英語になる
-		expect(secondBody.name).toBe(firstBody.name.replace("ゲスト", "Guest"));
+		// 絵文字と数字は引き継いだまま、動物の名前だけが英語になる
+		expect(secondBody.name).toMatch(/^\p{Emoji} [A-Z][a-z]+\d{2}$/u);
+		expect(secondBody.name.split(" ")[0]).toBe(firstBody.name.split(" ")[0]);
+		expect(secondBody.name.slice(-2)).toBe(firstBody.name.slice(-2));
 		expect(second.headers.get("set-cookie")).toMatch(/pp_session=/);
+	});
+
+	it.each([
+		["ゲスト1234", "🦑 イカ40"],
+		["Guest9999", "🐝 ミツバチ79"],
+		// 以前の既定の名前は1000以上なので、自分で決めた名前だと分かる
+		["Guest0412", "Guest0412"],
+	])("turns the old default name %s into %s", async (oldName, expected) => {
+		const app = makeApp();
+		const old = await app.request(
+			`/rename?name=${encodeURIComponent(oldName)}`,
+			{ method: "POST" },
+			testEnv,
+		);
+		const cookie = old.headers.getSetCookie().at(-1)?.split(";")[0] ?? "";
+
+		const res = await app.request("/whoami", { headers: { cookie } }, testEnv);
+		const body = await res.json<{ name: string }>();
+		expect(body.name).toBe(expected);
 	});
 
 	it("keeps a name the user chose when the language changes", async () => {

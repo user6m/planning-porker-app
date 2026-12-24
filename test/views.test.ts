@@ -23,6 +23,8 @@ describe("GET /", () => {
 		expect(body.startsWith("<!doctype html>")).toBe(true);
 		expect(body).toContain('<html lang="ja">');
 		expect(body).toContain('class="page page-home"');
+		expect(body).toContain("<title>みつもりフラッシュ</title>");
+		expect(body).toContain("🃏 みつもりフラッシュ</h1>");
 		// FOUC 防止のインラインスクリプトがエスケープされずに埋め込まれている
 		expect(body).toContain('localStorage.getItem("pp-theme")');
 		expect(body).toContain('id="theme-menu-root"');
@@ -38,9 +40,9 @@ describe("GET /", () => {
 			'<script type="module" src="/corner-controls.js"></script>',
 		);
 		expect(body).not.toContain('class="error"');
-		expect(body).toMatch(/name="hostName" value="ゲスト\d{4}"/);
+		expect(body).toMatch(/name="hostName" value="\p{Emoji} [ァ-ー]+\d{2}"/u);
 		// 部屋名も手入力せずに済むよう、ランダムな既定値が入っている
-		expect(body).toMatch(/name="roomName" value="見積もり\d{4}"/);
+		expect(body).toMatch(/name="roomName" value="[^"]+の動物園"/);
 	});
 });
 
@@ -82,7 +84,7 @@ describe("POST /rooms のバリデーション", () => {
 			'<p class="error">部屋の名前と表示名を入力してください</p>',
 		);
 		// 部屋名が空だったので、既定値を入れ直した状態で返す
-		expect(body).toMatch(/name="roomName" value="見積もり\d{4}"/);
+		expect(body).toMatch(/name="roomName" value="[^"]+の動物園"/);
 	});
 
 	it("エラー時も入力済みの部屋名は残す", async () => {
@@ -105,13 +107,11 @@ describe("GET /rooms/:id", () => {
 		expect(res.status).toBe(200);
 
 		const body = await res.text();
-		expect(body).toContain(
-			"<title>部屋 AB12CD34 - プランニングポーカー</title>",
-		);
+		expect(body).toContain("<title>部屋 AB12CD34 - みつもりフラッシュ</title>");
 		expect(body).toContain(
 			'class="page page-room" data-room-id="AB12CD34" data-user-id="',
 		);
-		expect(body).toMatch(/data-user-name="ゲスト\d{4}"/);
+		expect(body).toMatch(/data-user-name="\p{Emoji} [ァ-ー]+\d{2}"/u);
 		expect(body).toContain('<script type="module" src="/app.js"></script>');
 	});
 
@@ -135,11 +135,11 @@ describe("表示言語", () => {
 		const res = await app.request("/", { headers: en }, testEnv);
 		const body = await res.text();
 		expect(body).toContain('<html lang="en">');
-		expect(body).toContain("<title>Planning Poker</title>");
+		expect(body).toContain("<title>Point Flush</title>");
 		expect(body).toContain("<h2>Create a new room</h2>");
 		expect(body).toContain("<h2>Join a room</h2>");
-		expect(body).toMatch(/name="hostName" value="Guest\d{4}"/);
-		expect(body).toMatch(/name="roomName" value="Estimate \d{4}"/);
+		expect(body).toMatch(/name="hostName" value="\p{Emoji} [A-Z][a-z]+\d{2}"/u);
+		expect(body).toMatch(/name="roomName" value="[^"]+ Zoo"/);
 		expect(body).toContain('aria-label="Language: English"');
 		expect(body).toMatch(/href="\/lang\/en\?to=%2F"[^>]*aria-current="true"/);
 		expect(body).toContain('href="/lang/ja?to=%2F"');
@@ -158,7 +158,7 @@ describe("表示言語", () => {
 	it("ルーム画面のタイトルと切り替えリンクも英語になる", async () => {
 		const res = await app.request("/rooms/ab12cd34", { headers: en }, testEnv);
 		const body = await res.text();
-		expect(body).toContain("<title>Room AB12CD34 - Planning Poker</title>");
+		expect(body).toContain("<title>Room AB12CD34 - Point Flush</title>");
 		expect(body).toContain('href="/lang/ja?to=%2Frooms%2FAB12CD34"');
 	});
 

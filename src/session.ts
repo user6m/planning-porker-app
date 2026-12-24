@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { getSignedCookie, setSignedCookie } from "hono/cookie";
 import type { Bindings } from "./bindings";
-import { LOCALES, type Locale, messagesFor } from "./i18n";
+import { GUEST_NAME_COUNT, LOCALES, type Locale, messagesFor } from "./i18n";
 
 /**
  * 「ユーザーセッション」= このブラウザが誰なのかを覚えておく仕組み。
@@ -18,7 +18,7 @@ export interface UserSession {
 }
 
 function generateGuestName(locale: Locale): string {
-	const n = Math.floor(Math.random() * 9000) + 1000;
+	const n = Math.floor(Math.random() * GUEST_NAME_COUNT);
 	return messagesFor(locale).guestName(n);
 }
 
@@ -27,22 +27,30 @@ function generateGuestName(locale: Locale): string {
  * 自分で決めた表示名なら null。
  *
  * ユーザーがたまたまゲスト名と完全に同じ文字列を入力していた場合も自動生成とみなすが、
- * 作り直しても番号は変わらない（「ゲスト1234」↔「Guest1234」）ので実害は無いものとして許容する。
+ * 作り直しても動物と数字は変わらない（「🐼 パンダ27」↔「🐼 Panda27」）ので実害は無いものとして許容する。
  */
 function parsedGuestNumber(name: string): number | null {
-	const digits = /\d+$/.exec(name)?.[0];
-	if (!digits) return null;
-	const n = Number(digits);
-	return LOCALES.some((locale) => messagesFor(locale).guestName(n) === name)
-		? n
-		: null;
+	// v2026.12.2 までの既定の名前（1000〜9999）。Cookieに残っている人も動物の名前に替える。
+	// 自分で同じ形の名前を入力した人とは区別できないので、その人の名前も替わる
+	const legacy = /^(?:ゲスト|Guest)([1-9]\d{3})$/.exec(name)?.[1];
+	if (legacy) return Number(legacy) % GUEST_NAME_COUNT;
+
+	// 自分で決めた名前のほとんどは、総当たりせずにここで終わらせる
+	if (!/\d{2}$/.test(name)) return null;
+	for (const locale of LOCALES) {
+		const { guestName } = messagesFor(locale);
+		for (let n = 0; n < GUEST_NAME_COUNT; n++) {
+			if (guestName(n) === name) return n;
+		}
+	}
+	return null;
 }
 
 /**
  * 表示名が自動生成のゲスト名のままなら、いま選ばれている表示言語のゲスト名に作り直してCookieに書き戻す。
  *
  * セッションCookieは表示言語Cookieより先に、しかも言語を選ぶ前に発行されることがあるため、
- * これが無いと英語に切り替えても「ゲスト1234」のままになる。番号は引き継ぐので同じ人だと分かる。
+ * これが無いと英語に切り替えても「🐼 パンダ27」のままになる。動物と数字は引き継ぐので同じ人だと分かる。
  */
 async function localizeGuestName(
 	c: Context<{ Bindings: Bindings }>,

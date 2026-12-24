@@ -1,4 +1,4 @@
-import { type Locale, messagesFor } from "./i18n";
+import { type Locale, messagesFor, ROOM_NAME_COUNT } from "./i18n";
 
 /**
  * 部屋名の初期値を自動生成する。
@@ -8,6 +8,6 @@ import { type Locale, messagesFor } from "./i18n";
  * 好きな名前に書き換えてもよい。
  */
 export function generateRoomName(locale: Locale): string {
-	const n = Math.floor(Math.random() * 9000) + 1000;
+	const n = Math.floor(Math.random() * ROOM_NAME_COUNT);
 	return messagesFor(locale).defaultRoomName(n);
 }

@@ -4,7 +4,8 @@
 
 ## プロジェクト概要
 
-複数人でリアルタイムに見積もりポイントを出し合うプランニングポーカーアプリ。
+「みつもりフラッシュ（Point Flush）」。カードを一斉に開いて、チームで見積もりポイントを出し合うアプリ。
+リポジトリ名とURLは以前の名称のまま（`planning-porker-app`）。
 Cloudflare Workers上で動くHonoアプリ + Durable Objects（部屋の状態管理）で構成されている。
 公開URL: https://planning-porker-app.te0.workers.dev/
 
@@ -140,6 +141,7 @@ docs/
   AUTO_RELEASE.md             # 毎日の自動開発・承認・リリースの手順
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
+  default-names.test.ts
   my-vote.test.ts
   poker-room.test.ts
   reveal-watch.test.ts
@@ -181,7 +183,7 @@ test/
 検出しないので、ルールを守ったうえで最後は実機で見る。
 
 - **文字列の長さを固定値とみなさない。** 表示名（最大40文字）と部屋名はユーザー入力で、絵文字も長い英単語も入る。
-  文言も日本語と英語で長さが違う。1行に収めたい箇所は `.participant .name` のように
+  文言も日本語と英語で長さが違う。1行に収めたい箇所は `.recent-room-name` のように
   `overflow: hidden` / `text-overflow: ellipsis` / `white-space: nowrap` を付け、
   折り返してよい箇所は折り返しても周囲がずれないことを確認する
   （flex / grid の子で省略を効かせるには `min-width: 0` が要る。既定の `min-width: auto` では縮まない）。
