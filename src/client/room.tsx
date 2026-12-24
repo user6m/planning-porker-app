@@ -115,6 +115,7 @@ export const RoomApp: FC<{
 					onVote={vote}
 				/>
 				<Actions
+					revealed={state?.revealed ?? false}
 					resetDisabled={resetDisabled}
 					onReveal={onReveal}
 					onReset={onReset}
@@ -256,38 +257,58 @@ const ParticipantCard: FC<{
 	isMe: boolean;
 }> = ({ participant: p, revealed, isMe }) => {
 	const classes = ["participant"];
-	// 観戦者の票は数えないので、公開後は投票済みの色を付けない
-	const uncounted = revealed && p.isSpectator;
-	if (p.hasVoted && !uncounted) classes.push("voted");
 	if (p.isSpectator) classes.push("spectator");
-
-	const slot = revealed
-		? p.isSpectator
-			? `👀 ${p.vote ?? ""}`
-			: (p.vote ?? "-")
-		: p.hasVoted
-			? "✅"
-			: "";
 
 	return (
 		<div class={classes.join(" ")}>
 			<div class="name">{isMe ? t.room.me(p.name) : p.name}</div>
-			<div class="vote-slot">{slot}</div>
+			<VoteSlot participant={p} revealed={revealed} />
 		</div>
 	);
 };
 
+const VoteSlot: FC<{ participant: Participant; revealed: boolean }> = ({
+	participant: p,
+	revealed,
+}) => {
+	if (!revealed) {
+		return p.hasVoted ? (
+			<div class="vote-slot face-down">
+				<span class="visually-hidden">{t.room.hasVoted}</span>
+			</div>
+		) : (
+			<div class="vote-slot"></div>
+		);
+	}
+	// 観戦者の票は数えないので、表を向けたカードにはしない
+	if (p.isSpectator) return <div class="vote-slot">👀 {p.vote ?? ""}</div>;
+	if (p.vote === null) return <div class="vote-slot">-</div>;
+	return <div class="vote-slot face-up">{p.vote}</div>;
+};
+
 const Actions: FC<{
+	revealed: boolean;
 	resetDisabled: boolean;
 	onReveal: () => void;
 	onReset: () => void;
 	children?: Child;
-}> = ({ resetDisabled, onReveal, onReset, children }) => (
+}> = ({ revealed, resetDisabled, onReveal, onReset, children }) => (
 	<div class="actions">
-		<button id="reveal" type="button" onClick={onReveal}>
+		<button
+			id="reveal"
+			type="button"
+			class={revealed ? "secondary" : ""}
+			onClick={onReveal}
+		>
 			{t.room.reveal}
 		</button>
-		<button id="reset" type="button" disabled={resetDisabled} onClick={onReset}>
+		<button
+			id="reset"
+			type="button"
+			class={revealed ? "" : "secondary"}
+			disabled={resetDisabled}
+			onClick={onReset}
+		>
 			{t.room.reset}
 		</button>
 		{children}

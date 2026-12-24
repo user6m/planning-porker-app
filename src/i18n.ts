@@ -51,6 +51,8 @@ export interface Messages {
 	};
 	room: {
 		backToTop: string;
+		/** 伏せたカードの読み上げ */
+		hasVoted: string;
 		pageTitle: (roomId: string) => string;
 		fallbackRoomName: (roomId: string) => string;
 		roomCode: string;
@@ -270,6 +272,7 @@ const ja: Messages = {
 	},
 	room: {
 		backToTop: "← トップへ戻る",
+		hasVoted: "投票済み",
 		pageTitle: (roomId) => `部屋 ${roomId} - みつもりフラッシュ`,
 		fallbackRoomName: (roomId) => `部屋 ${roomId}`,
 		roomCode: "部屋コード:",
@@ -374,6 +377,7 @@ const en: Messages = {
 	},
 	room: {
 		backToTop: "← Back to top",
+		hasVoted: "Voted",
 		pageTitle: (roomId) => `Room ${roomId} - Point Flush`,
 		fallbackRoomName: (roomId) => `Room ${roomId}`,
 		roomCode: "Room code:",

@@ -117,6 +117,9 @@ function page(
 	)}`;
 }
 
+/** 同じマークが5枚そろう「フラッシュ」の手。数字は手札にあるもの */
+const FLUSH_HAND = [1, 2, 3, 5, 8];
+
 const RecentRooms: FC<{ locale: Locale; rooms: RecentRoom[] }> = ({
 	locale,
 	rooms,
@@ -152,7 +155,12 @@ const HomePage: FC<{
 	const t = messagesFor(locale);
 	return (
 		<main class="page page-home">
-			<h1 class="app-name">🃏 {t.appName}</h1>
+			<div class="flush-hand" aria-hidden="true">
+				{FLUSH_HAND.map((value) => (
+					<span>{value}</span>
+				))}
+			</div>
+			<h1 class="app-name">{t.appName}</h1>
 			<p class="lead">{t.tagline}</p>
 			{error ? <p class="error">{error}</p> : null}
 			{recentRooms.length > 0 ? (
