@@ -182,6 +182,9 @@ src/
     tsconfig.json             # ブラウザ用 tsconfig（DOM の型あり）
 public/
   style.css                   # 静的ファイルのソース（vite build が dist/ にコピー）
+  favicon.svg                 # アイコンの元の絵。変えたら favicon.ico と apple-touch-icon.png も作り直す
+  favicon.ico                 # SVG に対応しないブラウザ用
+  apple-touch-icon.png        # iPhone のホーム画面用
 dist/                         # vite build の出力（git 管理外。Workers Static Assets の配信元）
 vite.config.ts                # ブラウザ側バンドルの設定
 docs/

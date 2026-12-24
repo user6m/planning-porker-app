@@ -28,6 +28,9 @@ describe("GET /", () => {
 		// FOUC 防止のインラインスクリプトがエスケープされずに埋め込まれている
 		expect(body).toContain('localStorage.getItem("pp-theme")');
 		expect(body).toContain('id="theme-menu-root"');
+		expect(body).toContain('href="/favicon.ico" sizes="32x32"');
+		expect(body).toContain('href="/favicon.svg" type="image/svg+xml"');
+		expect(body).toContain('rel="apple-touch-icon"');
 		// 言語メニューのボタンは今の言語を示し、選択肢には両方の言語が並ぶ (戻り先は今のページ)
 		expect(body).toContain('aria-label="表示言語: 日本語"');
 		expect(body).toMatch(/href="\/lang\/ja\?to=%2F"[^>]*aria-current="true"/);

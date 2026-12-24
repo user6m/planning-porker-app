@@ -7,7 +7,7 @@ import { defineConfig } from "vite";
 // - Vite 8 は esbuild ではなく oxc で TSX を変換する。JSX ランタイムはブラウザ向けの hono/jsx/dom
 //   (サーバー側の tsconfig.json は hono/jsx なので、src/client/tsconfig.json と合わせてここでも明示する)。
 export default defineConfig({
-	// public/ (style.css) はビルドのたびにそのまま dist/ へコピーされる
+	// public/ (style.css とアイコン) はビルドのたびにそのまま dist/ へコピーされる
 	publicDir: "public",
 	oxc: {
 		jsx: {
