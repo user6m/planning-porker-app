@@ -97,7 +97,7 @@
 
 ### デモ環境
 
-本番とは別のWorker `planning-porker-app-demo` を、`wrangler.jsonc` の `env.demo` として用意する。
+本番とは別のWorker `point-flush-demo` を、`wrangler.jsonc` の `env.demo` として用意する。
 部屋のデータもシークレットも本番と分かれる。画面には「デモ版」とバージョンを常に表示し、検索エンジンには載せない。
 
 デプロイは `demo.yml` が、`demo` ラベルの付いたPRのCIが通るたびに行う。まだ承認されていないコードを扱うため、ジョブを2つに分ける。
@@ -106,6 +106,11 @@
 - **デプロイ:** `main` にある設定だけを使い、ビルド済みの成果物を送る。候補PRのスクリプトは実行しない。
 
 フォークからのPRは対象にしない。
+
+### 前の公開URL
+
+`planning-porker-app.te0.workers.dev` は、`wrangler.jsonc` の `env.previous` として残す。前に作った部屋はそこで使い続けられ、トップページは新しいURLへ転送する。
+リリースのたびに更新する対象ではない。移行は `move-url.yml` が1回だけ行う。
 
 ### 承認後のリリース
 

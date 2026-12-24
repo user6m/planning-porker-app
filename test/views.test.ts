@@ -49,6 +49,21 @@ describe("GET /", () => {
 	});
 });
 
+describe("前の公開URL", () => {
+	const movedTo = "https://point-flush.te0.workers.dev/";
+	const previousEnv = { ...testEnv, MOVED_TO: movedTo } as Bindings;
+
+	it("トップページだけを新しいURLへ転送し、部屋はそのまま開ける", async () => {
+		const home = await app.request("/", {}, previousEnv);
+		expect(home.status).toBe(302);
+		expect(home.headers.get("location")).toBe(movedTo);
+
+		const room = await app.request("/rooms/OLDROOM2", {}, previousEnv);
+		expect(room.status).toBe(200);
+		expect(await room.text()).toContain('class="page page-room"');
+	});
+});
+
 describe("デモ環境の表示", () => {
 	const demoEnv = { ...testEnv, APP_ENV: "demo" } as Bindings;
 

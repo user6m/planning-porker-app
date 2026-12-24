@@ -1,0 +1,107 @@
+name: Move URL
+
+# 公開URLを point-flush へ移すための、1回だけの作業。マージすると始まり、production の承認後に進む。
+# 移し終わったら、このファイルは消してよい。
+# 前のURLは、新しいURLで動くことを確かめてから転送に変える。途中で止まっても、前のURLは今までどおり使える。
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/move-url.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test.yml
+
+  move:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    # 本番への公開 (auto-release.yml / release.yml) と同時に動かさない
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      NEW_URL: https://point-flush.te0.workers.dev/
+      OLD_URL: https://planning-porker-app.te0.workers.dev/
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # 署名鍵は、まだ無いときだけ作る。作り直すと、使っている人が新しいゲストになってしまう
+      - name: Deploy to the new URL
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          options=()
+          # 最初はWorker自体が無く、一覧の取得は失敗する
+          names=$(pnpm exec wrangler secret list --env="" || true)
+          if [[ "$names" != *SESSION_SECRET* ]]; then
+            secrets="$RUNNER_TEMP/secrets.json"
+            openssl rand -hex 32 | jq -R '{SESSION_SECRET: .}' > "$secrets"
+            options=(--secrets-file "$secrets")
+          fi
+          pnpm exec wrangler deploy --minify --env="" "${options[@]}"
+          rm -f "$RUNNER_TEMP/secrets.json"
+
+      - name: Smoke test
+        run: node scripts/smoke.mjs "$NEW_URL" "$(node -p 'require("./package.json").version')"
+
+      - name: Remember the current version of the old URL
+        id: previous
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          id=$(pnpm exec wrangler deployments status --env previous --json | jq -er '.versions | max_by(.percentage) | .version_id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Redirect the old URL
+        id: redirect
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler deploy --minify --env previous
+          # デプロイ直後は古いバージョンが返ることがある
+          for _ in $(seq 20); do
+            to=$(curl -s -o /dev/null -w '%{redirect_url}' "$OLD_URL" || true)
+            if [ "$to" = "$NEW_URL" ]; then exit 0; fi
+            sleep 3
+          done
+          echo "::error::前のURLが転送されない ($to)"
+          exit 1
+
+      - name: Restore the old URL
+        if: failure() && steps.redirect.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS: ${{ steps.previous.outputs.id }}
+        run: pnpm exec wrangler rollback "$PREVIOUS" --env previous --yes --message "転送の確認に失敗"

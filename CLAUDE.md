@@ -7,7 +7,7 @@
 「みつもりフラッシュ（Point Flush）」。カードを一斉に開いて、チームで見積もりポイントを出し合うアプリ。
 リポジトリ名とURLは以前の名称のまま（`planning-porker-app`）。
 Cloudflare Workers上で動くHonoアプリ + Durable Objects（部屋の状態管理）で構成されている。
-公開URL: https://planning-porker-app.te0.workers.dev/
+公開URL: https://point-flush.te0.workers.dev/
 
 詳細な背景・アーキテクチャの解説は [README.md](README.md) と [docs/SESSION.md](docs/SESSION.md) を参照。
 

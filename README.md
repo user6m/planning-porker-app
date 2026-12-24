@@ -8,7 +8,7 @@
 - 🧩 フレームワーク: [Hono](https://hono.dev/)
 - 🗄️ データストア: [Durable Objects](https://developers.cloudflare.com/durable-objects/)（部屋の状態）+ 署名付きCookie（ユーザー識別）
 - 🌍 表示言語: 日本語 / 英語（ブラウザの言語設定で自動判別、右上のボタンでいつでも切り替え）
-- 🔗 公開URL: https://planning-porker-app.te0.workers.dev/ （登録不要ですぐ使えます）
+- 🔗 公開URL: https://point-flush.te0.workers.dev/ （登録不要ですぐ使えます）
 
 ## なぜこの構成か
 
@@ -24,7 +24,7 @@ DBのトランザクションやポーリングなしに、投票の競合を防
 
 ## 使い方
 
-上記の[公開URL](https://planning-porker-app.te0.workers.dev/)にアクセスするか、後述の手順でローカル/自前環境を用意してください。
+上記の[公開URL](https://point-flush.te0.workers.dev/)にアクセスするか、後述の手順でローカル/自前環境を用意してください。
 
 1. トップページで部屋の名前と自分の表示名を入力して「部屋を作成」（どちらも最初から入っている「ねむたい雲の動物園」「🐼 パンダ27」のような名前のままでも使えます）
 2. 発行された部屋コード付きのURLをチームに共有

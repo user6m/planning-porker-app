@@ -46,6 +46,9 @@ app.get("/lang/:locale", (c) => {
 });
 
 app.get("/", async (c) => {
+	// 前の公開URLでは、部屋だけを使い続けられるようにする。取り消せるように恒久的な転送にはしない
+	if (c.env.MOVED_TO) return c.redirect(c.env.MOVED_TO, 302);
+
 	const locale = resolveLocale(c);
 	const session = await getOrCreateSession(c, locale);
 	return c.html(

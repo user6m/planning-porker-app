@@ -32,7 +32,7 @@ Closes #番号（各役の議論はこのIssueにある）
 
 ## 補足
 ### デモで試す
-https://planning-porker-app-demo.te0.workers.dev/ （バージョン vX.Y.Z）
+https://point-flush-demo.te0.workers.dev/ （バージョン vX.Y.Z）
 1. （3手順以内。1人でも試せるように、2人目はシークレットウィンドウで開くなどと書く）
 
 ### 確認できなかったこと
