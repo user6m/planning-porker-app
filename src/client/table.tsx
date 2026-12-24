@@ -42,6 +42,8 @@ export const Table: FC<{
 		<section class={classes.join(" ")}>
 			{state && !revealed && !alone && <Progress voters={voters} />}
 			{summary}
+			{/* 部屋を作った直後にすることなので、小さい画面でも隠れない一番上に置く */}
+			{alone && invite}
 			<div
 				id="participants"
 				class={revealed ? "vote-groups" : "seats"}
@@ -70,7 +72,6 @@ export const Table: FC<{
 				userId={userId}
 				revealed={revealed}
 			/>
-			{alone && invite}
 			{unanimous && <Sparks />}
 		</section>
 	);
