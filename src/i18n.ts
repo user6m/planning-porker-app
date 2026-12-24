@@ -56,7 +56,8 @@ export interface Messages {
 		/** まだ投票していない人の席 */
 		notYet: string;
 		progress: (voted: number, total: number) => string;
-		waitingFor: (names: string) => string;
+		/** 後ろに名前を並べる */
+		waitingFor: string;
 		waitingCount: (count: number) => string;
 		everyoneVoted: string;
 		people: (count: number) => string;
@@ -293,7 +294,7 @@ const ja: Messages = {
 		hasVoted: "投票済み",
 		notYet: "まだ",
 		progress: (voted, total) => `投票中 ${voted} / ${total}人`,
-		waitingFor: (names) => `あと: ${names}`,
+		waitingFor: "あと: ",
 		waitingCount: (count) => `あと${count}人`,
 		everyoneVoted: "全員が選びました。いっせいに開きましょう。",
 		people: (count) => `${count}人`,
@@ -413,7 +414,7 @@ const en: Messages = {
 		hasVoted: "Voted",
 		notYet: "Not yet",
 		progress: (voted, total) => `Voted ${voted} / ${total}`,
-		waitingFor: (names) => `Waiting for ${names}`,
+		waitingFor: "Waiting for ",
 		waitingCount: (count) => `Waiting for ${count} people`,
 		everyoneVoted: "Everyone has picked. Time to reveal!",
 		people: (count) => `${count} ${count === 1 ? "person" : "people"}`,
@@ -431,7 +432,7 @@ const en: Messages = {
 		spectatorOnly: "Spectator only",
 		me: (name) => `${name} (you)`,
 		reveal: "Reveal",
-		revealEarly: (waiting) => `Reveal without ${waiting}`,
+		revealEarly: (waiting) => `Reveal (${waiting} to go)`,
 		reset: "Reset for next vote",
 		average: "Average:",
 		result: {

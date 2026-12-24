@@ -60,12 +60,10 @@ const Summary: FC<{
 						)}{" "}
 					</span>
 				)}
-				<span class="summary-verdict">
-					{verdict}
-					{unanimous && <span class="visually-hidden"> {outcome.value}</span>}
-				</span>{" "}
+				<span class="summary-verdict">{verdict}</span>{" "}
 				<span class="summary-average">
-					{t.room.average}{" "}
+					{/* 一致した数字が結論なので、平均とは書かない */}
+					{!unanimous && t.room.average}{" "}
 					<strong id="vote-average">
 						{average === null ? "-" : formatAverage(average)}
 					</strong>
