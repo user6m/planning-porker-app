@@ -343,7 +343,13 @@ const Timer: FC<{
 }> = ({ timer, revealed, onStart, onStop }) => {
 	const [presetsOpen, setPresetsOpen] = useState(false);
 	// 使わずに次へ進んだら閉じる。残ると、狭い画面でテーブルが縮んだままになる
-	useLayoutEffect(() => setPresetsOpen(false), [timer !== null, revealed]);
+	useLayoutEffect(() => {
+		// 選択肢と一緒にフォーカスが消えないよう、先に開閉のボタンへ移す
+		if (document.activeElement?.closest("#timer-presets")) {
+			document.getElementById("timer-toggle")?.focus();
+		}
+		setPresetsOpen(false);
+	}, [timer !== null, revealed]);
 	// state が届くたびに timer は新しいオブジェクトになるので、受信した時点を起点に終了時刻を取り直す
 	const endsAt = useMemo(
 		() => (timer ? Date.now() + timer.remainingMs : null),
