@@ -189,6 +189,7 @@ dist/                         # vite build の出力（git 管理外。Workers S
 vite.config.ts                # ブラウザ側バンドルの設定
 docs/
   SESSION.md                  # セッション実装の解説（学習用）
+  DESIGN.md                   # 見た目の方針と、色の使い分け
   AUTO_RELEASE.md             # 自動開発・承認・リリースの手順
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/

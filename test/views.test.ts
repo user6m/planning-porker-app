@@ -24,7 +24,7 @@ describe("GET /", () => {
 		expect(body).toContain('<html lang="ja">');
 		expect(body).toContain('class="page page-home"');
 		expect(body).toContain("<title>みつもりフラッシュ</title>");
-		expect(body).toContain("🃏 みつもりフラッシュ</h1>");
+		expect(body).toContain('<h1 class="app-name">みつもりフラッシュ</h1>');
 		// FOUC 防止のインラインスクリプトがエスケープされずに埋め込まれている
 		expect(body).toContain('localStorage.getItem("pp-theme")');
 		expect(body).toContain('id="theme-menu-root"');
