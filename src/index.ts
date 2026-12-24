@@ -30,10 +30,11 @@ function isDemo(env: Bindings): boolean {
 	return env.APP_ENV === "demo";
 }
 
-// デモ環境は承認前のコードが動くので、検索結果に載せない
+// デモ環境は承認前のコードが動くので、部屋は招待された人だけのものなので、検索結果に載せない
 app.use(async (c, next) => {
 	await next();
-	if (isDemo(c.env) && c.res.status !== 101) {
+	const isRoom = c.req.path.startsWith("/rooms/");
+	if ((isDemo(c.env) || isRoom) && c.res.status !== 101) {
 		c.res.headers.set("X-Robots-Tag", "noindex");
 	}
 });
@@ -52,6 +53,7 @@ app.get("/", async (c) => {
 		renderHome(
 			locale,
 			isDemo(c.env),
+			new URL(c.req.url).origin,
 			session,
 			getRecentRooms(c),
 			generateRoomName(locale),
@@ -72,6 +74,7 @@ app.post("/rooms", async (c) => {
 			renderHome(
 				locale,
 				isDemo(c.env),
+				new URL(c.req.url).origin,
 				session,
 				getRecentRooms(c),
 				roomName || generateRoomName(locale),
@@ -111,7 +114,15 @@ app.get("/rooms/:id", async (c) => {
 	const { roomName } = await info.json<{ roomName: string }>();
 	rememberRoom(c, { id: roomId, name: roomName });
 
-	return c.html(renderRoom(locale, isDemo(c.env), roomId, session));
+	return c.html(
+		renderRoom(
+			locale,
+			isDemo(c.env),
+			new URL(c.req.url).origin,
+			roomId,
+			session,
+		),
+	);
 });
 
 app.get("/rooms/:id/ws", async (c) => {
