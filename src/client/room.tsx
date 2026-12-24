@@ -134,6 +134,7 @@ export const RoomApp: FC<{
 				<div class="actions">
 					<Timer
 						timer={state?.timer ?? null}
+						revealed={revealed}
 						onStart={(durationSec) => send({ type: "startTimer", durationSec })}
 						onStop={() => send({ type: "stopTimer" })}
 					/>
@@ -336,10 +337,13 @@ function formatRemaining(ms: number): string {
  */
 const Timer: FC<{
 	timer: RoomState["timer"];
+	revealed: boolean;
 	onStart: (durationSec: number) => void;
 	onStop: () => void;
-}> = ({ timer, onStart, onStop }) => {
+}> = ({ timer, revealed, onStart, onStop }) => {
 	const [presetsOpen, setPresetsOpen] = useState(false);
+	// 使わずに次へ進んだら閉じる。残ると、狭い画面でテーブルが縮んだままになる
+	useLayoutEffect(() => setPresetsOpen(false), [timer !== null, revealed]);
 	// state が届くたびに timer は新しいオブジェクトになるので、受信した時点を起点に終了時刻を取り直す
 	const endsAt = useMemo(
 		() => (timer ? Date.now() + timer.remainingMs : null),
@@ -351,8 +355,6 @@ const Timer: FC<{
 	useLayoutEffect(() => {
 		setNow(Date.now());
 		if (endsAt === null) return;
-		// ほかの人が始めたときも、選択肢を閉じておく
-		setPresetsOpen(false);
 		const id = setInterval(() => {
 			const current = Date.now();
 			setNow(current);
