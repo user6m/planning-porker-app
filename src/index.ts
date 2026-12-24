@@ -125,7 +125,15 @@ app.get("/rooms/:id", async (c) => {
 
 	const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
 	const info = await stub.fetch("https://poker-room.internal/info");
-	const { roomName } = await info.json<{ roomName: string }>();
+	const { roomName, exists } = await info.json<{
+		roomName: string;
+		exists: boolean;
+	}>();
+	// 部屋コードの打ち間違いなどで、いずれ閉じる前のURLに新しい部屋を増やさない
+	if (c.env.MOVED_TO && !exists) {
+		const path = `/rooms/${encodeURIComponent(roomId)}`;
+		return c.redirect(new URL(path, c.env.MOVED_TO).href, 303);
+	}
 	rememberRoom(c, { id: roomId, name: roomName });
 
 	return c.html(renderRoom(locale, isDemo(c.env), roomId, session));

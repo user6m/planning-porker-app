@@ -16,9 +16,31 @@ defaults:
   run:
     shell: bash
 
+env:
+  NEW_URL: https://point-flush.te0.workers.dev/
+  OLD_URL: https://planning-porker-app.te0.workers.dev/
+
 jobs:
-  test:
+  # このファイルは依存の更新PRでも変わる。移し終わった後のpushでは、本番に触らない
+  check:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Check whether the URL has already moved
+        id: check
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            to=$(curl -sS --retry 3 -o /dev/null -w '%{redirect_url}' "$OLD_URL")
+            if [ "$to" = "$NEW_URL" ]; then run=false; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: check
+    if: needs.check.outputs.run == 'true'
     uses: ./.github/workflows/test.yml
 
   move:
@@ -30,9 +52,6 @@ jobs:
     concurrency:
       group: production-deploy
       cancel-in-progress: false
-    env:
-      NEW_URL: https://point-flush.te0.workers.dev/
-      OLD_URL: https://planning-porker-app.te0.workers.dev/
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -53,28 +72,28 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      # 署名鍵は、まだ無いときだけ作る。作り直すと、使っている人が新しいゲストになってしまう
+      # 新しいURLへ公開するのは最初の1回だけ。その後は、確認と巻き戻しのある auto-release.yml に任せる
       - name: Deploy to the new URL
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          options=()
-          # 最初はWorker自体が無い。それ以外の失敗で鍵を作り直さないよう、理由を見分ける
-          if ! names=$(pnpm exec wrangler secret list --env="" 2>&1); then
+          if names=$(pnpm exec wrangler secret list --env="" 2>&1) && [[ "$names" == *SESSION_SECRET* ]]; then
+            echo "公開済みなので、前のURLだけを更新する"
+            exit 0
+          fi
+          # Workerがまだ無いとき以外は止める。理由が分からないまま鍵を作り直すと、使っている人が新しいゲストになる
+          if [[ "$names" != *'Worker "point-flush" not found'* ]]; then
             echo "$names"
-            if [[ "$names" != *'Worker "point-flush" not found'* ]]; then exit 1; fi
+            exit 1
           fi
-          if [[ "$names" != *SESSION_SECRET* ]]; then
-            secrets="$RUNNER_TEMP/secrets.json"
-            openssl rand -hex 32 | jq -R '{SESSION_SECRET: .}' > "$secrets"
-            options=(--secrets-file "$secrets")
-          fi
-          pnpm exec wrangler deploy --minify --env="" "${options[@]}"
-          rm -f "$RUNNER_TEMP/secrets.json"
+          secrets="$RUNNER_TEMP/secrets.json"
+          openssl rand -hex 32 | jq -R '{SESSION_SECRET: .}' > "$secrets"
+          pnpm exec wrangler deploy --minify --env="" --secrets-file "$secrets"
+          rm "$secrets"
 
       - name: Smoke test
-        run: node scripts/smoke.mjs "$NEW_URL" "$(node -p 'require("./package.json").version')"
+        run: node scripts/smoke.mjs "$NEW_URL"
 
       - name: Remember the current version of the old URL
         id: previous
@@ -94,11 +113,13 @@ jobs:
           pnpm exec wrangler deploy --minify --env previous
           # デプロイ直後は古いバージョンが返ることがある
           for _ in $(seq 20); do
-            to=$(curl -s -o /dev/null -w '%{redirect_url}' "$OLD_URL" || true)
-            if [ "$to" = "$NEW_URL" ]; then exit 0; fi
+            top=$(curl -s -o /dev/null -w '%{redirect_url}' "$OLD_URL" || true)
+            # 部屋のデータを読めなければ、ここで500になる
+            room=$(curl -s -o /dev/null -w '%{redirect_url}' "${OLD_URL}rooms/MOVECHECK" || true)
+            if [ "$top" = "$NEW_URL" ] && [ "$room" = "${NEW_URL}rooms/MOVECHECK" ]; then exit 0; fi
             sleep 3
           done
-          echo "::error::前のURLが転送されない ($to)"
+          echo "::error::前のURLが転送されない (トップ: $top / 部屋: $room)"
           exit 1
 
       - name: Restore the old URL

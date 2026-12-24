@@ -58,9 +58,26 @@ describe("前の公開URL", () => {
 		expect(home.status).toBe(302);
 		expect(home.headers.get("location")).toBe(movedTo);
 
-		const room = await app.request("/rooms/OLDROOM2", {}, previousEnv);
+		const created = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({ roomName: "前の部屋", hostName: "x" }),
+			},
+			testEnv,
+		);
+		const path = created.headers.get("location") ?? "";
+		const room = await app.request(path, {}, previousEnv);
 		expect(room.status).toBe(200);
 		expect(await room.text()).toContain('class="page page-room"');
+	});
+
+	it("前のURLにも無い部屋は、新しいURLで開く", async () => {
+		const res = await app.request("/rooms/OLDROOM2", {}, previousEnv);
+		expect(res.headers.get("location")).toBe(`${movedTo}rooms/OLDROOM2`);
+
+		const opened = await app.request("/rooms/OLDROOM2", {}, testEnv);
+		expect(opened.status).toBe(200);
 	});
 
 	it("新しい部屋は作らせず、新しいURLへ送る", async () => {

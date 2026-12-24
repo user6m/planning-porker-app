@@ -111,11 +111,16 @@
 
 `planning-porker-app.te0.workers.dev` は、`wrangler.jsonc` の `env.previous` として残す。前に作った部屋はそこで使い続けられ、トップページは新しいURLへ転送する。
 新しいURLで、そこに無い部屋コードを入力した人は、前のURLの同じ部屋へ送る（`PREVIOUS_URL`）。
-新しい部屋は、前のURLでは作れない。
+どちらのURLにも無い部屋は、新しいURLで開く。前のURLに新しい部屋は増えない。
 
-リリースのたびには更新しない。安全に関わる修正など、前のURLにも届けたいときは、`main` に入れた後でオーナーが `Move URL`（`move-url.yml`）を手動で実行する。両方のURLに `main` の内容が公開される。
+リリースのたびには更新しない。安全に関わる修正など、前のURLにも届けたいときは、`main` に入れた後でオーナーが `Move URL`（`move-url.yml`）を手動で実行する。前のURLだけに `main` の内容が公開される。新しいURLには、いつものリリースで届ける。
 
-前のURLは2027年2月をめどに閉じる。`env.previous`、`PREVIOUS_URL`、`MOVED_TO` を使う処理、`move-url.yml` を消すPRをマージし、オーナーがCloudflareで `planning-porker-app` のWorkerを削除する。
+前のURLは2027年2月をめどに、次の順で閉じる。先にWorkerを消すと、無い部屋コードを入力した人が、消えたURLへ送られてしまう。
+
+1. `env.previous`、`PREVIOUS_URL`、`MOVED_TO` を使う処理、`move-url.yml` を消すPRをマージする
+2. `wrangler.jsonc` を変えるPRは自動でリリースされないので、手動の `Release` で公開する
+3. 新しいURLで、無い部屋コードを入れても前のURLへ移らないことを確かめる
+4. オーナーがCloudflareで `planning-porker-app` のWorkerを削除する
 
 ### 承認後のリリース
 
