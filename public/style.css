@@ -7,6 +7,8 @@
 	--accent: #17603f;
 	--card-bg: #ffffff;
 	--border: #c3cbc7;
+	--field: #ffffff;
+	--field-border: #7b8781;
 	--danger: #b42323;
 	/* カードを置くテーブル。明るいテーマでも濃い色なので、上に載る文字は --on-table を使う */
 	--felt: #23704f;
@@ -34,6 +36,8 @@
 		--accent: #6cc79f;
 		--card-bg: #1a211e;
 		--border: #37423d;
+		--field: #0f1412;
+		--field-border: #6f7d76;
 		--danger: #ff9a9a;
 		--felt: #1d5a44;
 		--felt-edge: #12402f;
@@ -51,6 +55,8 @@
 	--accent: #6cc79f;
 	--card-bg: #1a211e;
 	--border: #37423d;
+	--field: #0f1412;
+	--field-border: #6f7d76;
 	--danger: #ff9a9a;
 	--felt: #1d5a44;
 	--felt-edge: #12402f;
@@ -265,8 +271,8 @@ input[type="text"] {
 	font-size: 1rem;
 	padding: 0.6rem 0.7rem;
 	border-radius: 8px;
-	border: 1px solid var(--border);
-	background: var(--bg);
+	border: 1px solid var(--field-border);
+	background: var(--field);
 	color: var(--fg);
 }
 
@@ -360,8 +366,9 @@ button.secondary {
 }
 
 .status {
-	flex: 1 1 auto;
+	flex: 0 0 auto;
 	margin: 0;
+	white-space: nowrap;
 	color: var(--muted);
 	font-size: 0.8rem;
 }
@@ -382,7 +389,9 @@ button.secondary {
 
 /* 切れているときは、ほかの部品を押しのけて1行を使い、見落とされないようにする */
 .status-alert {
+	flex-shrink: 1;
 	flex-basis: 100%;
+	white-space: normal;
 	color: var(--danger);
 	font-weight: 700;
 }
@@ -391,8 +400,23 @@ button.secondary {
 	background: var(--danger);
 }
 
-.room-menu {
+/* 小窓の右端はここにそろえる。ボタンにそろえると、隣の名前が長いときに画面の左へはみ出す */
+.room-menus {
+	position: relative;
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
 	min-width: 0;
+	margin-left: auto;
+}
+
+.corner-menu.room-menu {
+	position: static;
+	min-width: 0;
+}
+
+.room-menu:first-child {
+	flex-shrink: 0;
 }
 
 .room-menu > .corner-menu-button {
@@ -520,8 +544,10 @@ button.secondary {
 	word-break: auto-phrase;
 }
 
-.vote-summary:empty {
-	display: none;
+/* 消すと読み上げの対象から外れるので、領域は残して、空いた隙間だけを打ち消す */
+.vote-summary:empty,
+.spectators:empty {
+	margin-bottom: -1.25rem;
 }
 
 .summary-head {
@@ -969,6 +995,7 @@ button.secondary {
 }
 
 .card-note {
+	white-space: nowrap;
 	font-size: 0.8rem;
 	font-weight: 600;
 }
@@ -1211,7 +1238,7 @@ button.secondary {
 	font-size: 0.7rem;
 }
 
-/* 開いている間だけ本文の上に重なるドロップダウン。corner-controls が右上固定なので、
+/* 開いている間だけ本文の上に重なるドロップダウン。corner-controls は画面の右端にあるので、
    右端をボタンに揃えて下に出せば画面の外にははみ出さない */
 .corner-menu-list {
 	position: absolute;
@@ -1282,7 +1309,7 @@ button.secondary {
 	}
 
 	/* 文が1行と2行の間で変わっても、カードが動かないようにする */
-	.controls > .hand-status {
+	.hand-line:not(.my-result) .hand-status {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -1309,10 +1336,6 @@ button.secondary {
 
 	.demo-notice ~ .page-room .room-tools {
 		padding-right: 0;
-	}
-
-	.status:not(.status-alert) {
-		flex: 0 0 auto;
 	}
 
 	.me-name {
@@ -1403,7 +1426,7 @@ button.secondary {
 	}
 
 	.cards {
-		grid-template-columns: repeat(7, 1fr) repeat(2, 1.5fr);
+		grid-template-columns: repeat(7, 1fr) repeat(2, auto);
 		gap: 0.5rem;
 	}
 
@@ -1411,6 +1434,10 @@ button.secondary {
 	.card-word {
 		grid-column: auto;
 		height: 4.2rem;
+	}
+
+	.card-word {
+		padding: 0 0.6rem;
 	}
 
 	.actions {

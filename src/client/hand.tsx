@@ -70,54 +70,60 @@ export const Hand: FC<HandProps> = (props) => {
 		document.getElementById("hand-status")?.focus();
 	}, [locked]);
 
-	if (revealed) {
-		return (
-			<div class="my-result">
-				{choice && (
-					<span class="my-card" aria-hidden="true">
+	return (
+		<>
+			{/* 公開の前後で同じ要素を使い回す。作り直すと、文の変化が読まれず、フォーカスも失われる */}
+			<div class={revealed ? "hand-line my-result" : "hand-line"}>
+				{revealed && choice && (
+					<span key="card" class="my-card" aria-hidden="true">
 						{choice.value}
 					</span>
 				)}
-				<HandStatus text={statusText(props)} sending={null} />
+				<HandStatus
+					key="status"
+					text={statusText(props)}
+					sending={revealed ? null : sending}
+				/>
 			</div>
-		);
-	}
-
-	return (
-		<>
-			<HandStatus text={statusText(props)} sending={sending} />
-			{/* biome-ignore lint/a11y/useSemanticElements: fieldset は既定の枠と余白が付き、flex の並びも崩れる */}
-			<div class="cards" id="cards" role="group" aria-label={t.room.hand.label}>
-				{CARD_DECK.map((value) => {
-					const mine = value === choice?.value;
-					const note = t.room.hand.cardNotes[value];
-					const classes = ["card-btn"];
-					if (note) classes.push("card-word");
-					if (mine) classes.push(recorded ? "recorded" : "pending");
-					return (
-						<button
-							key={value}
-							type="button"
-							class={classes.join(" ")}
-							aria-pressed={mine && recorded ? "true" : "false"}
-							// disabled にすると、公開の瞬間にフォーカスが失われ、選べない理由も読まれない
-							aria-disabled={locked ? "true" : undefined}
-							aria-describedby="hand-status"
-							onClick={() => {
-								if (!locked) onVote(value);
-							}}
-						>
-							{mine && recorded && (
-								<span class="card-mark" aria-hidden="true">
-									✓
-								</span>
-							)}
-							{value}
-							{note && <span class="card-note">{note}</span>}
-						</button>
-					);
-				})}
-			</div>
+			{!revealed && (
+				// biome-ignore lint/a11y/useSemanticElements: fieldset は既定の枠と余白が付き、flex の並びも崩れる
+				<div
+					class="cards"
+					id="cards"
+					role="group"
+					aria-label={t.room.hand.label}
+				>
+					{CARD_DECK.map((value) => {
+						const mine = value === choice?.value;
+						const note = t.room.hand.cardNotes[value];
+						const classes = ["card-btn"];
+						if (note) classes.push("card-word");
+						if (mine) classes.push(recorded ? "recorded" : "pending");
+						return (
+							<button
+								key={value}
+								type="button"
+								class={classes.join(" ")}
+								aria-pressed={mine && recorded ? "true" : "false"}
+								// disabled にすると、公開の瞬間にフォーカスが失われ、選べない理由も読まれない
+								aria-disabled={locked ? "true" : undefined}
+								aria-describedby="hand-status"
+								onClick={() => {
+									if (!locked) onVote(value);
+								}}
+							>
+								{mine && recorded && (
+									<span class="card-mark" aria-hidden="true">
+										✓
+									</span>
+								)}
+								{value}
+								{note && <span class="card-note">{note}</span>}
+							</button>
+						);
+					})}
+				</div>
+			)}
 		</>
 	);
 };

@@ -143,6 +143,7 @@ export const RoomApp: FC<{
 							state?.participants.filter((p) => !p.isSpectator && !p.hasVoted)
 								.length ?? 0
 						}
+						hasVoters={state?.participants.some((p) => !p.isSpectator) ?? false}
 						// 割れたときに目立たせると、話し合う前に票が消される
 						highlightReset={result?.outcome.kind === "unanimous"}
 						onReveal={onReveal}
@@ -200,45 +201,52 @@ const RoomBar: FC<{
 			>
 				{statusText(status)}
 			</p>
-			<details class="corner-menu room-menu" id="invite-menu">
-				<summary class="corner-menu-button">{t.room.invite}</summary>
-				<div class="room-menu-panel">
-					<p class="room-code">
-						{t.room.roomCode} <code>{roomId}</code>
-					</p>
-					<CopyLinkButton />
-					<RoomQrCode />
-				</div>
-			</details>
-			<details class="corner-menu room-menu" id="me-menu">
-				<summary class="corner-menu-button" aria-label={t.room.meMenu(myName)}>
-					<bdi class="me-name">{myName}</bdi>
-				</summary>
-				<div class="room-menu-panel me">
-					<label>
-						{t.room.displayName}
-						<input
-							id="my-name"
-							ref={nameInputRef}
-							type="text"
-							value={initialName}
-							maxlength={40}
-							onInput={(e) => onNameInput((e.target as HTMLInputElement).value)}
-						/>
-					</label>
-					<label class="spectator-toggle">
-						<input
-							id="spectator"
-							type="checkbox"
-							checked={isSpectator}
-							onChange={(e) =>
-								onSpectatorChange((e.target as HTMLInputElement).checked)
-							}
-						/>
-						{t.room.spectatorOnly}
-					</label>
-				</div>
-			</details>
+			<div class="room-menus">
+				<details class="corner-menu room-menu" id="invite-menu">
+					<summary class="corner-menu-button">{t.room.invite}</summary>
+					<div class="room-menu-panel">
+						<p class="room-code">
+							{t.room.roomCode} <code>{roomId}</code>
+						</p>
+						<CopyLinkButton />
+						<RoomQrCode />
+					</div>
+				</details>
+				<details class="corner-menu room-menu" id="me-menu">
+					<summary
+						class="corner-menu-button"
+						aria-label={t.room.meMenu(myName)}
+					>
+						<bdi class="me-name">{myName}</bdi>
+					</summary>
+					<div class="room-menu-panel me">
+						<label>
+							{t.room.displayName}
+							<input
+								id="my-name"
+								ref={nameInputRef}
+								type="text"
+								value={initialName}
+								maxlength={40}
+								onInput={(e) =>
+									onNameInput((e.target as HTMLInputElement).value)
+								}
+							/>
+						</label>
+						<label class="spectator-toggle">
+							<input
+								id="spectator"
+								type="checkbox"
+								checked={isSpectator}
+								onChange={(e) =>
+									onSpectatorChange((e.target as HTMLInputElement).checked)
+								}
+							/>
+							{t.room.spectatorOnly}
+						</label>
+					</div>
+				</details>
+			</div>
 		</div>
 	</header>
 );
@@ -262,7 +270,7 @@ const CopyLinkButton: FC = () => {
 	};
 
 	return (
-		<button id="copy-link" type="button" class="secondary" onClick={copy}>
+		<button type="button" class="secondary copy-link" onClick={copy}>
 			{copied ? t.room.copied : t.room.copyLink}
 		</button>
 	);
@@ -272,10 +280,11 @@ const CopyLinkButton: FC = () => {
 const MainAction: FC<{
 	revealed: boolean;
 	waiting: number;
+	hasVoters: boolean;
 	highlightReset: boolean;
 	onReveal: () => void;
 	onReset: () => void;
-}> = ({ revealed, waiting, highlightReset, onReveal, onReset }) => {
+}> = ({ revealed, waiting, hasVoters, highlightReset, onReveal, onReset }) => {
 	const changedAt = useRef({ revealed, at: 0 });
 	if (changedAt.current.revealed !== revealed) {
 		changedAt.current = { revealed, at: Date.now() };
@@ -288,7 +297,7 @@ const MainAction: FC<{
 		return () => clearTimeout(id);
 	}, [revealed]);
 
-	const highlight = revealed ? highlightReset : waiting === 0;
+	const highlight = revealed ? highlightReset : hasVoters && waiting === 0;
 	const early = !revealed && waiting > 0;
 	return (
 		<button
@@ -342,6 +351,8 @@ const Timer: FC<{
 	useLayoutEffect(() => {
 		setNow(Date.now());
 		if (endsAt === null) return;
+		// ほかの人が始めたときも、選択肢を閉じておく
+		setPresetsOpen(false);
 		const id = setInterval(() => {
 			const current = Date.now();
 			setNow(current);

@@ -68,6 +68,7 @@ export const Table: FC<{
 			<Spectators
 				spectators={participants.filter((p) => p.isSpectator)}
 				userId={userId}
+				revealed={revealed}
 			/>
 			{alone && invite}
 			{unanimous && <Sparks />}
@@ -87,7 +88,14 @@ const Sparks: FC = () => (
 
 const Progress: FC<{ voters: Participant[] }> = ({ voters }) => {
 	const waiting = voters.filter((p) => !p.hasVoted);
-	const names = waiting.map((p) => p.name).join(t.room.result.nameSeparator);
+	if (voters.length === 0) {
+		return (
+			<div class="table-head">
+				<p class="table-title">{t.room.result.noVoters}</p>
+				<p class="table-note">{t.room.result.noVotersHint}</p>
+			</div>
+		);
+	}
 	return (
 		<div class="table-head">
 			<p class="table-title">
@@ -95,10 +103,17 @@ const Progress: FC<{ voters: Participant[] }> = ({ voters }) => {
 			</p>
 			<p class="table-note">
 				{waiting.length === 0
-					? voters.length > 0 && t.room.everyoneVoted
-					: waiting.length <= MAX_WAITING_NAMES
-						? t.room.waitingFor(names)
-						: t.room.waitingCount(waiting.length)}
+					? t.room.everyoneVoted
+					: waiting.length > MAX_WAITING_NAMES
+						? t.room.waitingCount(waiting.length)
+						: t.room.waitingFor}
+				{waiting.length <= MAX_WAITING_NAMES &&
+					waiting.map((p, i) => (
+						<span key={p.id}>
+							{i > 0 && t.room.result.nameSeparator}
+							<bdi>{p.name}</bdi>
+						</span>
+					))}
 			</p>
 		</div>
 	);
@@ -194,18 +209,31 @@ const Names: FC<{ people: Participant[]; userId: string }> = ({
 	</ul>
 );
 
-const Spectators: FC<{ spectators: Participant[]; userId: string }> = ({
-	spectators,
-	userId,
-}) =>
-	spectators.length > 0 ? (
-		<p class="spectators">
-			👀 {t.room.spectating}{" "}
-			{spectators.map((p) => (
-				<span key={p.id} class="participant spectator">
-					<bdi class="name">{displayName(p, userId)}</bdi>
-					{p.vote !== null && ` (${p.vote})`}
-				</span>
-			))}
-		</p>
-	) : null;
+const Spectators: FC<{
+	spectators: Participant[];
+	userId: string;
+	revealed: boolean;
+}> = ({ spectators, userId, revealed }) => (
+	// 欄ごと後から足すと、観戦者が入ったことが読み上げられない
+	<div class="spectators" aria-live={revealed ? "off" : "polite"}>
+		{spectators.length > 0 && (
+			<>
+				👀 {t.room.spectating}{" "}
+				{spectators.map((p) => (
+					<span key={p.id} class="participant spectator">
+						<bdi class="name">{displayName(p, userId)}</bdi>
+						{/* 通常の空白だと、印だけが次の行に折れて、誰のものか読み違える */}
+						{p.vote !== null && `\u00A0(${p.vote})`}
+						{!revealed && p.hasVoted && (
+							<>
+								{"\u00A0"}
+								<span aria-hidden="true">✓</span>
+								<span class="visually-hidden">{t.room.hasVoted}</span>
+							</>
+						)}
+					</span>
+				))}
+			</>
+		)}
+	</div>
+);
