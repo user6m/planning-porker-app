@@ -50,7 +50,11 @@ export function decide({ pull, owner, changes, statuses, version, tagExists }) {
 	if (!isCandidate) return { release: false };
 
 	const stop = (reason) => ({ release: false, reason });
-	if (pull.merged_by?.login !== owner) {
+	// small-fix.yml は、条件を確かめたPRだけを GITHUB_TOKEN でマージする
+	const isSmallFix =
+		pull.merged_by?.login === "github-actions[bot]" &&
+		pull.labels.some(({ name }) => name === "small-fix");
+	if (pull.merged_by?.login !== owner && !isSmallFix) {
 		return stop("オーナー以外がマージしました。");
 	}
 	// 一覧は新しい順。同じ context の古い結果は見ない。

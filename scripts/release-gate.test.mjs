@@ -16,6 +16,15 @@ test("条件がそろった候補だけを本番へ出す", () => {
 	assert.deepEqual(decide(ok), { release: true });
 });
 
+test("小さな修正は、GitHub Actions がマージしても本番へ出す", () => {
+	const labels = [{ name: "auto-release" }, { name: "small-fix" }];
+	const by = (merged_by, names = labels) =>
+		decide({ ...ok, pull: { labels: names, merged_by } }).release;
+	assert.equal(by(bot), true);
+	assert.equal(by(bot, ok.pull.labels), false);
+	assert.equal(by({ login: "other" }), false);
+});
+
 test("候補でないマージは、理由なしで対象外にする", () => {
 	assert.deepEqual(decide({ ...ok, pull: undefined }), { release: false });
 	assert.deepEqual(decide({ ...ok, pull: { labels: [] } }), { release: false });
