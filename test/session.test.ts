@@ -64,26 +64,24 @@ describe("session cookie", () => {
 		expect(second.headers.get("set-cookie")).toMatch(/pp_session=/);
 	});
 
-	it.each(["ゲスト1234", "Guest9999"])(
-		"replaces the old default name %s with an animal",
-		async (oldName) => {
-			const app = makeApp();
-			const old = await app.request(
-				`/rename?name=${encodeURIComponent(oldName)}`,
-				{ method: "POST" },
-				testEnv,
-			);
-			const cookie = old.headers.getSetCookie().at(-1)?.split(";")[0] ?? "";
+	it.each([
+		["ゲスト1234", "🦑 イカ40"],
+		["Guest9999", "🐝 ミツバチ79"],
+		// 以前の既定の名前は1000以上なので、自分で決めた名前だと分かる
+		["Guest0412", "Guest0412"],
+	])("turns the old default name %s into %s", async (oldName, expected) => {
+		const app = makeApp();
+		const old = await app.request(
+			`/rename?name=${encodeURIComponent(oldName)}`,
+			{ method: "POST" },
+			testEnv,
+		);
+		const cookie = old.headers.getSetCookie().at(-1)?.split(";")[0] ?? "";
 
-			const res = await app.request(
-				"/whoami",
-				{ headers: { cookie } },
-				testEnv,
-			);
-			const body = await res.json<{ name: string }>();
-			expect(body.name).toMatch(/^\p{Emoji} [ァ-ー]+\d{2}$/u);
-		},
-	);
+		const res = await app.request("/whoami", { headers: { cookie } }, testEnv);
+		const body = await res.json<{ name: string }>();
+		expect(body.name).toBe(expected);
+	});
 
 	it("keeps a name the user chose when the language changes", async () => {
 		const app = makeApp();

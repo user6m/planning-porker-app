@@ -30,8 +30,9 @@ function generateGuestName(locale: Locale): string {
  * 作り直しても動物と数字は変わらない（「🐼 パンダ27」↔「🐼 Panda27」）ので実害は無いものとして許容する。
  */
 function parsedGuestNumber(name: string): number | null {
-	// v2026.12.2 までの名前。Cookieに残っている人も動物の名前に替える
-	const legacy = /^(?:ゲスト|Guest)(\d{4})$/.exec(name)?.[1];
+	// v2026.12.2 までの既定の名前（1000〜9999）。Cookieに残っている人も動物の名前に替える。
+	// 自分で同じ形の名前を入力した人とは区別できないので、その人の名前も替わる
+	const legacy = /^(?:ゲスト|Guest)([1-9]\d{3})$/.exec(name)?.[1];
 	if (legacy) return Number(legacy) % GUEST_NAME_COUNT;
 
 	// 自分で決めた名前のほとんどは、総当たりせずにここで終わらせる
