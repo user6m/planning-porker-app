@@ -117,8 +117,8 @@ export const RoomApp: FC<{
 				invite={
 					<div class="invite">
 						<p>{t.room.inviteHint}</p>
-						<RoomQrCode />
 						<CopyLinkButton />
+						<RoomQrCode />
 					</div>
 				}
 			/>

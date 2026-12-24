@@ -20,6 +20,7 @@
 	/* カードは、どちらのテーマでも白い紙に見せる */
 	--face: #ffffff;
 	--face-fg: #2f2f8f;
+	--face-red: #b3243b;
 	--back: #35359c;
 	--back-line: #5f5fd0;
 }
@@ -352,7 +353,6 @@ button.secondary {
 .room-tools {
 	flex: 1;
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
 	gap: 0.5rem;
@@ -376,6 +376,10 @@ button.secondary {
 	background: var(--accent);
 }
 
+.room-tools:has(.status-alert:not(:empty)) {
+	flex-wrap: wrap;
+}
+
 /* 切れているときは、ほかの部品を押しのけて1行を使い、見落とされないようにする */
 .status-alert {
 	flex-basis: 100%;
@@ -392,6 +396,8 @@ button.secondary {
 }
 
 .room-menu > .corner-menu-button {
+	max-width: 100%;
+	white-space: nowrap;
 	padding: 0 0.8rem;
 	font-size: 0.85rem;
 	font-weight: 600;
@@ -404,6 +410,7 @@ button.secondary {
 }
 
 .me-name {
+	min-width: 0;
 	max-width: 9rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -545,16 +552,18 @@ button.secondary {
 	font-size: 0.9rem;
 }
 
-.flush-word {
+.hand-rank {
 	flex-basis: 100%;
 	color: var(--gold);
-	font-size: clamp(2.2rem, 11vw, 3.5rem);
+	/* いちばん長い「Three of a kind!」が、幅320pxでも1行に収まる大きさ */
+	font-size: clamp(1.9rem, 10.5vw, 3.5rem);
 	font-weight: 900;
 	line-height: 1.15;
-	animation: flush-word 360ms ease-out;
+	white-space: nowrap;
+	animation: hand-rank 420ms 260ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
-@keyframes flush-word {
+@keyframes hand-rank {
 	from {
 		opacity: 0;
 		transform: scale(0.7);
@@ -562,7 +571,9 @@ button.secondary {
 }
 
 /* 全員一致のとき、卓を金の線で囲む */
-.table-flush {
+.table-match {
+	position: relative;
+	animation: table-match 900ms ease-out;
 	box-shadow: inset 0 0 0 4px var(--gold);
 }
 
@@ -628,6 +639,7 @@ button.secondary {
 }
 
 .face-down {
+	animation: card-drop 200ms ease-out;
 	border: 4px solid var(--face);
 	background: repeating-linear-gradient(
 		45deg,
@@ -652,6 +664,14 @@ button.secondary {
 	left: 0.35rem;
 	font-size: 0.75rem;
 	line-height: 1;
+}
+
+/* 席にカードを置く動き */
+@keyframes card-drop {
+	from {
+		opacity: 0;
+		transform: translateY(2.5rem) rotate(-8deg);
+	}
 }
 
 @keyframes card-open {
@@ -729,7 +749,7 @@ button.secondary {
 	font-size: 0.85rem;
 }
 
-/* 5枚そろう「フラッシュ」の手。重なっても数字が見えるよう、左上に寄せる */
+/* 同じ数字がそろった手。重なっても数字が見えるよう、左上に寄せる */
 .fan:not(.single) {
 	position: relative;
 	height: 7.4rem;
@@ -748,26 +768,82 @@ button.secondary {
 	line-height: 1;
 	transform-origin: 50% 190%;
 	transform: rotate(var(--tilt));
+	animation: card-deal 320ms calc(var(--order) * 80ms) ease-out backwards;
+}
+
+.fan .red {
+	color: var(--face-red);
+}
+
+@keyframes card-deal {
+	from {
+		opacity: 0;
+		transform: translateY(5rem) rotate(0deg);
+	}
+}
+
+@keyframes table-match {
+	from {
+		box-shadow: inset 0 0 0 1.5rem rgb(255 203 61 / 0);
+	}
+	40% {
+		box-shadow: inset 0 0 0 1rem rgb(255 203 61 / 0.7);
+	}
+}
+
+/* そろった瞬間に、カードのマークが一度だけ舞い上がる */
+.sparks {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.sparks span {
+	position: absolute;
+	left: var(--x);
+	bottom: -2.5rem;
+	color: var(--gold);
+	font-size: 1.6rem;
+	line-height: 1;
+	opacity: 0;
+	animation: spark 1500ms calc(200ms + var(--order) * 70ms) ease-out;
+}
+
+@keyframes spark {
+	from {
+		opacity: 1;
+		transform: none;
+	}
+	60% {
+		opacity: 0.9;
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-20rem) rotate(200deg);
+	}
 }
 
 .fan:not(.single) .face-up::before {
+	content: var(--suit);
 	position: static;
 	order: 1;
 	font-size: 1rem;
 }
 
 /* 全員一致は1束だけなので、大きく見せる */
-.table-flush .vote-group {
+.table-match .vote-group {
 	flex-direction: column;
 	background: none;
 	text-align: center;
 }
 
-.table-flush .group-names {
+.table-match .group-names {
 	justify-content: center;
 }
 
-.table-flush .vote-slot {
+.table-match .vote-slot {
 	width: 4rem;
 	height: 5.6rem;
 	font-size: 2rem;
@@ -938,6 +1014,17 @@ button.secondary {
 	flex: 1;
 	min-height: 2.9rem;
 	font-size: 1rem;
+}
+
+/* 全員が選び終わったことに気づけるよう、色が変わるときに一度だけ弾ませる */
+#reveal:not(.secondary) {
+	animation: ready 320ms ease-out;
+}
+
+@keyframes ready {
+	50% {
+		transform: scale(1.04);
+	}
 }
 
 .main-action[aria-disabled="true"] {
@@ -1285,15 +1372,15 @@ button.secondary {
 		flex-direction: column;
 	}
 
-	.table-flush .vote-group {
+	.table-match .vote-group {
 		flex-basis: 100%;
 	}
 
-	.table-flush .group-names {
+	.table-match .group-names {
 		flex-direction: row;
 	}
 
-	.table-flush .vote-slot {
+	.table-match .vote-slot {
 		width: 5rem;
 		height: 7rem;
 		font-size: 2.4rem;
@@ -1336,9 +1423,11 @@ button.secondary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.face-up,
-	.flush-word {
-		animation: none;
+	/* 詳細度の高い指定が残らないように、まとめて止める */
+	.table,
+	.table *,
+	#reveal {
+		animation: none !important;
 	}
 
 	.card-btn {

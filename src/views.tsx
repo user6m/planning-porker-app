@@ -117,7 +117,7 @@ function page(
 	)}`;
 }
 
-/** 同じマークが5枚そろう「フラッシュ」の手。数字は手札にあるもの */
+/** 名称の由来の「フラッシュ」（同じマークが5枚そろう手）。数字は手札にあるもの */
 const FLUSH_HAND = [1, 2, 3, 5, 8];
 
 const RecentRooms: FC<{ locale: Locale; rooms: RecentRoom[] }> = ({
