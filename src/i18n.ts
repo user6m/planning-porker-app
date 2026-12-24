@@ -117,12 +117,127 @@ export interface Messages {
 	};
 	/** Durable Object から届くエラーコードの文言 */
 	errors: Record<ErrorCode, string>;
-	/** セッション作成時に割り当てる既定の表示名 */
+	/** セッション作成時に割り当てる既定の表示名。n は 0 以上 GUEST_NAME_COUNT 未満 */
 	guestName: (n: number) => string;
 	/** 表示名を空にしたときのフォールバック */
 	guestFallback: string;
-	/** 部屋作成フォームに入れておく既定の部屋名 */
+	/** 部屋作成フォームに入れておく既定の部屋名（架空の動物園）。n は 0 以上 ROOM_NAME_COUNT 未満 */
 	defaultRoomName: (n: number) => string;
+}
+
+/** 番号を一覧の長さで割った余りの要素を返す。空でない一覧にだけ使うので、必ず見つかる。 */
+function pick<T>(items: readonly T[], n: number): T {
+	return items[n % items.length] as T;
+}
+
+/** 人に割り当てる名前なので、けなす言葉に使われやすい動物（ブタ、サル、ヘビなど）は入れない。 */
+const GUEST_ANIMALS = [
+	{ emoji: "🐶", ja: "イヌ", en: "Dog" },
+	{ emoji: "🐱", ja: "ネコ", en: "Cat" },
+	{ emoji: "🐰", ja: "ウサギ", en: "Rabbit" },
+	{ emoji: "🐹", ja: "ハムスター", en: "Hamster" },
+	{ emoji: "🦊", ja: "キツネ", en: "Fox" },
+	{ emoji: "🐻", ja: "クマ", en: "Bear" },
+	{ emoji: "🐼", ja: "パンダ", en: "Panda" },
+	{ emoji: "🐨", ja: "コアラ", en: "Koala" },
+	{ emoji: "🐯", ja: "トラ", en: "Tiger" },
+	{ emoji: "🦁", ja: "ライオン", en: "Lion" },
+	{ emoji: "🐺", ja: "オオカミ", en: "Wolf" },
+	{ emoji: "🦝", ja: "アライグマ", en: "Raccoon" },
+	{ emoji: "🐴", ja: "ウマ", en: "Horse" },
+	{ emoji: "🦓", ja: "シマウマ", en: "Zebra" },
+	{ emoji: "🦒", ja: "キリン", en: "Giraffe" },
+	{ emoji: "🦌", ja: "シカ", en: "Deer" },
+	{ emoji: "🐫", ja: "ラクダ", en: "Camel" },
+	{ emoji: "🦙", ja: "ラマ", en: "Llama" },
+	{ emoji: "🦘", ja: "カンガルー", en: "Kangaroo" },
+	{ emoji: "🦔", ja: "ハリネズミ", en: "Hedgehog" },
+	{ emoji: "🦦", ja: "カワウソ", en: "Otter" },
+	{ emoji: "🐆", ja: "ヒョウ", en: "Leopard" },
+	{ emoji: "🐧", ja: "ペンギン", en: "Penguin" },
+	{ emoji: "🦉", ja: "フクロウ", en: "Owl" },
+	{ emoji: "🦅", ja: "ワシ", en: "Eagle" },
+	{ emoji: "🦆", ja: "カモ", en: "Duck" },
+	{ emoji: "🦢", ja: "ハクチョウ", en: "Swan" },
+	{ emoji: "🦜", ja: "オウム", en: "Parrot" },
+	{ emoji: "🦚", ja: "クジャク", en: "Peacock" },
+	{ emoji: "🦩", ja: "フラミンゴ", en: "Flamingo" },
+	{ emoji: "🐤", ja: "ヒヨコ", en: "Chick" },
+	{ emoji: "🐬", ja: "イルカ", en: "Dolphin" },
+	{ emoji: "🐢", ja: "カメ", en: "Turtle" },
+	{ emoji: "🐙", ja: "タコ", en: "Octopus" },
+	{ emoji: "🦑", ja: "イカ", en: "Squid" },
+	{ emoji: "🦀", ja: "カニ", en: "Crab" },
+	{ emoji: "🐠", ja: "ネッタイギョ", en: "Fish" },
+	{ emoji: "🦋", ja: "チョウ", en: "Butterfly" },
+	{ emoji: "🐞", ja: "テントウムシ", en: "Ladybug" },
+	{ emoji: "🐝", ja: "ミツバチ", en: "Bee" },
+] as const;
+
+/** 動物の後に付ける2桁の数字（10〜99）の種類。同じ部屋で動物が重なっても見分けられるようにする。 */
+const GUEST_SUFFIX_COUNT = 90;
+
+/** `guestName` に渡せる番号の数（0 からこの数の手前まで、すべて違う名前になる） */
+export const GUEST_NAME_COUNT = GUEST_ANIMALS.length * GUEST_SUFFIX_COUNT;
+
+function animalGuestName(n: number, locale: Locale): string {
+	const animal = pick(GUEST_ANIMALS, n);
+	const suffix = 10 + Math.floor(n / GUEST_ANIMALS.length);
+	return `${animal.emoji} ${animal[locale]}${suffix}`;
+}
+
+/** 実在の動物園と重ならないように、ありえない組み合わせになる言葉を選ぶ。 */
+const ZOO_MOODS = [
+	{ ja: "ねむたい", en: "Sleepy" },
+	{ ja: "きまぐれな", en: "Whimsical" },
+	{ ja: "ないしょの", en: "Secret" },
+	{ ja: "さまよう", en: "Wandering" },
+	{ ja: "ひかる", en: "Glowing" },
+	{ ja: "ふわふわの", en: "Fluffy" },
+	{ ja: "のんきな", en: "Easygoing" },
+	{ ja: "わらう", en: "Laughing" },
+	{ ja: "うたう", en: "Singing" },
+	{ ja: "おどる", en: "Dancing" },
+	{ ja: "とうめいな", en: "Invisible" },
+	{ ja: "さかさまの", en: "Upside-Down" },
+	{ ja: "まよなかの", en: "Midnight" },
+	{ ja: "くいしんぼうの", en: "Hungry" },
+	{ ja: "そらとぶ", en: "Flying" },
+	{ ja: "おしゃべりな", en: "Chatty" },
+	{ ja: "はずかしがりの", en: "Shy" },
+] as const;
+
+const ZOO_PLACES = [
+	{ ja: "雲", en: "Cloud" },
+	{ ja: "月", en: "Moon" },
+	{ ja: "星", en: "Star" },
+	{ ja: "島", en: "Island" },
+	{ ja: "森", en: "Forest" },
+	{ ja: "谷", en: "Valley" },
+	{ ja: "丘", en: "Hill" },
+	{ ja: "湖", en: "Lake" },
+	{ ja: "城", en: "Castle" },
+	{ ja: "滝", en: "Waterfall" },
+	{ ja: "砂漠", en: "Desert" },
+	{ ja: "火山", en: "Volcano" },
+	{ ja: "洞窟", en: "Cave" },
+	{ ja: "灯台", en: "Lighthouse" },
+	{ ja: "風車", en: "Windmill" },
+	{ ja: "汽車", en: "Train" },
+	{ ja: "気球", en: "Balloon" },
+	{ ja: "図書館", en: "Library" },
+	{ ja: "時計台", en: "Clock Tower" },
+	{ ja: "雪山", en: "Snow Mountain" },
+] as const;
+
+/** `defaultRoomName` に渡せる番号の数（0 からこの数の手前まで、すべて違う名前になる） */
+export const ROOM_NAME_COUNT = ZOO_MOODS.length * ZOO_PLACES.length;
+
+function zooWords(n: number, locale: Locale): [mood: string, place: string] {
+	return [
+		pick(ZOO_MOODS, n)[locale],
+		pick(ZOO_PLACES, Math.floor(n / ZOO_MOODS.length))[locale],
+	];
 }
 
 const ja: Messages = {
@@ -225,9 +340,9 @@ const ja: Messages = {
 		invalid_card: "無効なカードです",
 		invalid_timer: "タイマーの長さが不正です",
 	},
-	guestName: (n) => `ゲスト${n}`,
+	guestName: (n) => animalGuestName(n, "ja"),
 	guestFallback: "ゲスト",
-	defaultRoomName: (n) => `見積もり${n}`,
+	defaultRoomName: (n) => `${zooWords(n, "ja").join("")}の動物園`,
 };
 
 const en: Messages = {
@@ -333,9 +448,9 @@ const en: Messages = {
 		invalid_card: "Invalid card",
 		invalid_timer: "Invalid timer duration",
 	},
-	guestName: (n) => `Guest${n}`,
+	guestName: (n) => animalGuestName(n, "en"),
 	guestFallback: "Guest",
-	defaultRoomName: (n) => `Estimate ${n}`,
+	defaultRoomName: (n) => `${zooWords(n, "en").join(" ")} Zoo`,
 };
 
 export const MESSAGES: Record<Locale, Messages> = { ja, en };

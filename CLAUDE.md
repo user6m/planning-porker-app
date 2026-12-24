@@ -141,6 +141,7 @@ docs/
   AUTO_RELEASE.md             # 毎日の自動開発・承認・リリースの手順
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
+  default-names.test.ts
   my-vote.test.ts
   poker-room.test.ts
   reveal-watch.test.ts
