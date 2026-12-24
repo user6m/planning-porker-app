@@ -198,6 +198,38 @@ describe("表示言語", () => {
 		expect(await res.text()).toContain('<html lang="ja">');
 	});
 
+	it.each([
+		"//evil.example",
+		"/\\evil.example",
+		"///evil.example",
+		"//self.invalid",
+		"/\t/evil.example",
+		"/\n/evil.example",
+		"/\r\\evil.example",
+		"\t//evil.example",
+		"https://evil.example",
+		"/rooms/AB12CD34\r\nx: y",
+	])("サイト内のパスと言い切れない戻り先 %j は、トップへ戻す", async (to) => {
+		const res = await app.request(
+			`/lang/en?to=${encodeURIComponent(to)}`,
+			{},
+			testEnv,
+		);
+		expect(res.headers.get("location")).toBe("/");
+	});
+
+	it.each(["/", "/?error=1#top", "/rooms/AB12CD34?name=%E8%8A%B1&x=%2F%2Fy"])(
+		"サイト内の戻り先 %j は、そのまま使う",
+		async (to) => {
+			const res = await app.request(
+				`/lang/en?to=${encodeURIComponent(to)}`,
+				{},
+				testEnv,
+			);
+			expect(res.headers.get("location")).toBe(to);
+		},
+	);
+
 	it("未対応の言語コードや外部URLへの戻り先は無視する", async () => {
 		const res = await app.request(
 			"/lang/fr?to=https%3A%2F%2Fevil.example",

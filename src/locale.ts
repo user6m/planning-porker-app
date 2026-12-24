@@ -28,11 +28,10 @@ export function persistLocale(c: Context, locale: Locale): void {
 }
 
 /**
- * 言語切り替え後の戻り先パスを検証する。
- * 外部サイトへ飛ばされないよう、自サイト内の絶対パス（"/" 始まり、"//" や "/\" は除く）のみ許可する。
+ * 言語切り替え後の戻り先パスを検証する。サイト内の絶対パスでなければトップを返す。
+ * ブラウザはURLの中のタブや改行を取り除き、"\" を "/" として扱うので、先頭が "//" かどうかだけでは
+ * 外部サイトへのURLを見分けられない。これらを含むものは、どこにあっても断る。
  */
 export function safeReturnPath(to: string | undefined): string {
-	if (!to?.startsWith("/")) return "/";
-	if (to.startsWith("//") || to.startsWith("/\\")) return "/";
-	return to;
+	return to && /^\/(?!\/)[^\p{Cc}\\]*$/u.test(to) ? to : "/";
 }
