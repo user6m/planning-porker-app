@@ -93,8 +93,8 @@ export interface Messages {
 			splitHint: string;
 			splitNeighbors: string;
 			splitNeighborsHint: string;
-			/** 全員一致のときの決まり文句。名称の由来になった役の名前 */
-			flush: string;
+			/** 全員一致のときに出す、同じ数字がそろったポーカーの役の名前。count は2以上 */
+			handRank: (count: number) => string;
 			unanimous: string;
 			sameNumbers: (card: string) => string;
 			sameNumbersLeft: (card: string) => string;
@@ -325,7 +325,9 @@ const ja: Messages = {
 			splitHint: "両端の理由を聞いてみましょう。",
 			splitNeighbors: "隣り合うカードで割れました",
 			splitNeighborsHint: "それぞれの理由を聞いてみましょう。",
-			flush: "フラッシュ！",
+			handRank: (count) =>
+				["ワンペア！", "スリーカード！", "フォーカード！"][count - 2] ??
+				"ファイブカード！",
 			unanimous: "全員一致",
 			sameNumbers: (card) => `出た数字は、どれも ${card} です`,
 			sameNumbersLeft: (card) => `残っている数字は、どれも ${card} です`,
@@ -443,7 +445,9 @@ const en: Messages = {
 			splitHint: "Ask both ends for their reasons.",
 			splitNeighbors: "Split between neighboring cards",
 			splitNeighborsHint: "Ask each side for its reasons.",
-			flush: "Flush!",
+			handRank: (count) =>
+				["One pair!", "Three of a kind!", "Four of a kind!"][count - 2] ??
+				"Five of a kind!",
 			unanimous: "Unanimous",
 			sameNumbers: (card) => `Every number vote is ${card}`,
 			sameNumbersLeft: (card) => `Every number left is ${card}`,

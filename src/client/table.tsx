@@ -11,8 +11,12 @@ type Participant = RoomState["participants"][number];
 
 /** これより多いと、待っている人の名前を並べても読みきれない */
 const MAX_WAITING_NAMES = 2;
-/** 束ねて見せる枚数の上限。フラッシュの手と同じ5枚 */
+/** 束ねて見せる枚数の上限。ポーカーの手と同じ5枚 */
 const MAX_FAN = 5;
+/** 同じ数字の役はマークが違うカードでできるので、1枚ずつ変える。5枚目はジョーカーの代わり */
+const SUITS = ["♠", "♥", "♦", "♣", "★"];
+/** そろったときに舞い上がるマークの、左端からの位置 (%) */
+const SPARKS = [8, 22, 35, 48, 61, 74, 88, 15, 55, 81];
 
 const displayName = (p: Participant, userId: string) =>
 	p.id === userId ? t.room.me(p.name) : p.name;
@@ -31,7 +35,8 @@ export const Table: FC<{
 	const voters = participants.filter((p) => !p.isSpectator);
 	const alone = state !== null && participants.length < 2 && !revealed;
 	const classes = ["table"];
-	if (outcome?.kind === "unanimous") classes.push("table-flush");
+	const unanimous = outcome?.kind === "unanimous";
+	if (unanimous) classes.push("table-match");
 
 	return (
 		<section class={classes.join(" ")}>
@@ -65,9 +70,20 @@ export const Table: FC<{
 				userId={userId}
 			/>
 			{alone && invite}
+			{unanimous && <Sparks />}
 		</section>
 	);
 };
+
+const Sparks: FC = () => (
+	<div class="sparks" aria-hidden="true">
+		{SPARKS.map((x, i) => (
+			<span key={x} style={{ "--x": `${x}%`, "--order": `${i}` }}>
+				{`${SUITS[i % SUITS.length]}\uFE0E`}
+			</span>
+		))}
+	</div>
+);
 
 const Progress: FC<{ voters: Participant[] }> = ({ voters }) => {
 	const waiting = voters.filter((p) => !p.hasVoted);
@@ -145,8 +161,16 @@ const Fan: FC<{ value: CardValue; count: number }> = ({ value, count }) => {
 			{Array.from({ length: shown }, (_, i) => (
 				<div
 					key={i}
-					class="vote-slot face-up"
-					style={{ "--tilt": `${(i - (shown - 1) / 2) * 13}deg` }}
+					class={
+						i === 1 || i === 2 ? "vote-slot face-up red" : "vote-slot face-up"
+					}
+					style={{
+						"--tilt": `${(i - (shown - 1) / 2) * 13}deg`,
+						// 数値で渡すと px が付き、時間の計算に使えなくなる
+						"--order": `${i}`,
+						// U+FE0E が無いと、絵文字で描かれる端末がある
+						"--suit": `"${SUITS[i]}\uFE0E"`,
+					}}
 					// 同じ数字が枚数分だけ読まれるのを防ぐ
 					aria-hidden={i > 0 ? "true" : undefined}
 				>

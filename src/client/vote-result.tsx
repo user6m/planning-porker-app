@@ -53,7 +53,13 @@ const Summary: FC<{
 	return (
 		<>
 			<div class="summary-head">
-				{unanimous && <span class="flush-word">{text.flush} </span>}
+				{unanimous && (
+					<span class="hand-rank">
+						{text.handRank(
+							participants.filter((p) => !p.isSpectator).length,
+						)}{" "}
+					</span>
+				)}
 				<span class="summary-verdict">
 					{verdict}
 					{unanimous && <span class="visually-hidden"> {outcome.value}</span>}
