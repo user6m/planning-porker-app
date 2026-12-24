@@ -19,7 +19,8 @@ const PRODUCTION_URL = "https://planning-porker-app.te0.workers.dev/";
 const THEME_INIT_SCRIPT = html`<script>(() => { const theme = localStorage.getItem("pp-theme"); if (theme === "dark" || theme === "light") { document.documentElement.dataset.theme = theme; } })();</script>`;
 
 // 言語の切り替えはサーバー側の描画結果ごと変わるため、Cookie に記録して描画し直す
-// (/lang/:locale へのリンク → 元のページへリダイレクト)。JS が無くても開閉・切り替えできるよう <details> で組む。
+// (/lang/:locale へのリンク → 元のページへリダイレクト)。部屋の中では、ブラウザ側がこのリンクを
+// 取り寄せて文言だけを差し替える (src/client/language-switch.ts)。JS が無くても開閉・切り替えできるよう <details> で組む。
 const LangMenu: FC<{ locale: Locale; path: string }> = ({ locale, path }) => {
 	const t = messagesFor(locale);
 	return (

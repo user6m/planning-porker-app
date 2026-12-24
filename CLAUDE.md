@@ -130,6 +130,8 @@ src/
     vote-result.tsx           # 公開結果のまとめ（一致・割れ・両端の人）
     reveal-watch.ts           # 公開を見届けたかと、公開後に票が減ったか（DOMに依存しない）
     corner-controls.tsx       # 右上の言語・テーマメニュー（ThemeMenu の描画と両メニューの開閉）
+    language-switch.ts        # 部屋の中での、開き直さない言語切り替え（開き直すと票が消える）
+    display-name.ts           # 言語切り替え後の表示名の決定（DOMに依存しない）
     locale.ts                 # <html lang> から表示言語を読み取り、文言 `t` を公開する
     tsconfig.json             # ブラウザ用 tsconfig（DOM lib + jsxImportSource: hono/jsx/dom）
 public/
@@ -142,6 +144,7 @@ docs/
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
   default-names.test.ts
+  display-name.test.ts
   my-vote.test.ts
   poker-room.test.ts
   reveal-watch.test.ts

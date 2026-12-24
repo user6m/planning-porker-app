@@ -1,14 +1,15 @@
-import type { Child, FC } from "hono/jsx/dom";
+import type { Child, FC, RefObject } from "hono/jsx/dom";
 import { useLayoutEffect, useMemo, useRef, useState } from "hono/jsx/dom";
 import { type RoomState, TIMER_PRESETS_SEC } from "../types";
+import { nameAfterSwitch } from "./display-name";
 import { Hand } from "./hand";
-import { t } from "./locale";
+import { enableLanguageSwitch } from "./language-switch";
+import { t, useLocale } from "./locale";
 import { RoomQrCode } from "./qr-code";
-import { useRoomSocket } from "./use-room-socket";
+import { type ConnectionStatus, useRoomSocket } from "./use-room-socket";
 import { VoteResultSummary } from "./vote-result";
 
 const RENAME_DEBOUNCE_MS = 400;
-const DEFAULT_NAME = t.guestFallback;
 
 type Participant = RoomState["participants"][number];
 
@@ -18,15 +19,18 @@ export const RoomApp: FC<{
 	userId: string;
 	initialName: string;
 }> = ({ roomId, userId, initialName }) => {
+	useLocale();
 	const [isSpectator, setIsSpectator] = useState(false);
 	// 表示名の input は非制御 (再描画で IME 入力中の値を上書きしない) なので、最新値は ref で持つ
 	const nameRef = useRef(initialName);
+	const nameInputRef = useRef<HTMLInputElement>(null);
+	const sessionNameRef = useRef(initialName);
 	const spectatorRef = useRef(false);
 	const renameTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
 		undefined,
 	);
 
-	const displayName = () => nameRef.current.trim() || DEFAULT_NAME;
+	const displayName = () => nameRef.current.trim() || t.guestFallback;
 
 	const { state, status, connected, myVote, revealWatch, vote, send } =
 		useRoomSocket(roomId, () => ({
@@ -57,6 +61,25 @@ export const RoomApp: FC<{
 		send({ type: "join", name: displayName(), isSpectator: checked });
 	};
 
+	useLayoutEffect(
+		() =>
+			enableLanguageSwitch((sessionName) => {
+				const name = nameAfterSwitch(
+					nameRef.current,
+					sessionNameRef.current,
+					sessionName,
+				);
+				sessionNameRef.current = sessionName;
+				if (name !== nameRef.current) {
+					nameRef.current = name;
+					if (nameInputRef.current) nameInputRef.current.value = name;
+				}
+				// 名前を空にしている人の「ゲスト」も訳すため、入力欄が変わらなくても送る
+				send({ type: "rename", name: displayName() });
+			}),
+		[send],
+	);
+
 	// 別のタブで参加し直すと、部屋の記録だけが変わる。票が平均に入るかは記録で決まる
 	const recordedSpectator = state?.participants.find(
 		(p) => p.id === userId,
@@ -68,6 +91,7 @@ export const RoomApp: FC<{
 				roomId={roomId}
 				roomName={roomName}
 				initialName={initialName}
+				nameInputRef={nameInputRef}
 				isSpectator={isSpectator}
 				onNameInput={onNameInput}
 				onSpectatorChange={onSpectatorChange}
@@ -103,16 +127,24 @@ export const RoomApp: FC<{
 				</Actions>
 			</section>
 			<p id="connection-status" class="status" role="status">
-				{status}
+				{statusText(status)}
 			</p>
 		</>
 	);
 };
 
+function statusText(status: ConnectionStatus): string {
+	if (status === null) return "";
+	if (status === "connected") return t.room.connected;
+	if (status === "reconnecting") return t.room.reconnecting;
+	return t.room.error(t.errors[status.error]);
+}
+
 const RoomHeader: FC<{
 	roomId: string;
 	roomName: string;
 	initialName: string;
+	nameInputRef: RefObject<HTMLInputElement | null>;
 	isSpectator: boolean;
 	onNameInput: (value: string) => void;
 	onSpectatorChange: (checked: boolean) => void;
@@ -120,6 +152,7 @@ const RoomHeader: FC<{
 	roomId,
 	roomName,
 	initialName,
+	nameInputRef,
 	isSpectator,
 	onNameInput,
 	onSpectatorChange,
@@ -147,6 +180,7 @@ const RoomHeader: FC<{
 					{t.room.displayName}
 					<input
 						id="my-name"
+						ref={nameInputRef}
 						type="text"
 						value={initialName}
 						maxlength={40}

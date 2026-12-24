@@ -2,7 +2,7 @@
 // 言語メニューはサーバーが描画する (src/views.tsx)。ここではテーマメニューの描画と、両メニューの開閉を担う。
 // テーマ自体の初期適用は src/views.tsx のインラインスクリプト (FOUC 防止) が行う。
 import { render, useRef, useState } from "hono/jsx/dom";
-import { t } from "./locale";
+import { t, useLocale } from "./locale";
 
 type Theme = "auto" | "light" | "dark";
 
@@ -32,6 +32,7 @@ function applyTheme(theme: Theme) {
 }
 
 function ThemeMenu() {
+	useLocale();
 	const [theme, setTheme] = useState<Theme>(currentTheme);
 	const menuRef = useRef<HTMLDetailsElement>(null);
 

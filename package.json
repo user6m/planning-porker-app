@@ -1,6 +1,6 @@
 {
 	"name": "planning-porker-app",
-	"version": "2026.12.3",
+	"version": "2026.12.4",
 	"private": true,
 	"description": "カードを一斉に開いて、チームで見積もりポイントを出し合うアプリ",
 	"type": "module",
