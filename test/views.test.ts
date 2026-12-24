@@ -62,6 +62,55 @@ describe("前の公開URL", () => {
 		expect(room.status).toBe(200);
 		expect(await room.text()).toContain('class="page page-room"');
 	});
+
+	it("新しい部屋は作らせず、新しいURLへ送る", async () => {
+		const res = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({ roomName: "部屋", hostName: "x" }),
+			},
+			previousEnv,
+		);
+		expect(res.status).toBe(303);
+		expect(res.headers.get("location")).toBe(movedTo);
+	});
+
+	it("新しいURLに無い部屋コードは、前のURLの同じ部屋へ送る", async () => {
+		const unknown = await app.request(
+			"/rooms/join?roomId=oldroom3",
+			{},
+			testEnv,
+		);
+		expect(unknown.headers.get("location")).toBe(
+			"https://planning-porker-app.te0.workers.dev/rooms/OLDROOM3",
+		);
+
+		const created = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({ roomName: "新しい部屋", hostName: "x" }),
+			},
+			testEnv,
+		);
+		const path = created.headers.get("location") ?? "";
+		const known = await app.request(
+			`/rooms/join?roomId=${path.replace("/rooms/", "")}`,
+			{},
+			testEnv,
+		);
+		expect(known.headers.get("location")).toBe(path);
+	});
+
+	it("前のURLとデモでは、ほかのURLへ送らない", async () => {
+		const res = await app.request(
+			"/rooms/join?roomId=OLDROOM4",
+			{},
+			{ ...previousEnv, PREVIOUS_URL: undefined },
+		);
+		expect(res.headers.get("location")).toBe("/rooms/OLDROOM4");
+	});
 });
 
 describe("デモ環境の表示", () => {

@@ -28,6 +28,10 @@
 			"new_sqlite_classes": ["PokerRoom"]
 		}
 	],
+	"vars": {
+		// 前の公開URL (env.previous)。ここに無い部屋コードが入力されたときの送り先。env.previous を閉じるときに消す
+		"PREVIOUS_URL": "https://planning-porker-app.te0.workers.dev/"
+	},
 	"env": {
 		// 承認前の候補を試すためのデモ環境 (point-flush-demo)。部屋のデータもシークレットも本番と分かれる。
 		// デプロイは .github/workflows/demo.yml が行う。手順は docs/AUTO_RELEASE.md を参照。

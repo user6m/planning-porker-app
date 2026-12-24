@@ -63,6 +63,9 @@ app.get("/", async (c) => {
 });
 
 app.post("/rooms", async (c) => {
+	// 開いたままだった前のトップページから送られてくる。前のURLに新しい部屋を増やさない
+	if (c.env.MOVED_TO) return c.redirect(c.env.MOVED_TO, 303);
+
 	const body = await c.req.parseBody();
 	const roomName = String(body.roomName ?? "").trim();
 	const hostName = String(body.hostName ?? "").trim();
@@ -101,6 +104,17 @@ app.post("/rooms", async (c) => {
 app.get("/rooms/join", async (c) => {
 	const roomId = normalizeRoomId(c.req.query("roomId") ?? "");
 	if (!roomId) return c.redirect("/", 303);
+
+	// 前の公開URLで作った部屋のコードも、ここに入力される。黙って空の部屋を開かず、部屋のある前のURLへ送る
+	if (c.env.PREVIOUS_URL) {
+		const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
+		const info = await stub.fetch("https://poker-room.internal/info");
+		const { exists } = await info.json<{ exists: boolean }>();
+		if (!exists) {
+			const path = `/rooms/${encodeURIComponent(roomId)}`;
+			return c.redirect(new URL(path, c.env.PREVIOUS_URL).href, 303);
+		}
+	}
 	return c.redirect(`/rooms/${roomId}`, 303);
 });
 

@@ -110,7 +110,12 @@
 ### 前の公開URL
 
 `planning-porker-app.te0.workers.dev` は、`wrangler.jsonc` の `env.previous` として残す。前に作った部屋はそこで使い続けられ、トップページは新しいURLへ転送する。
-リリースのたびに更新する対象ではない。移行は `move-url.yml` が1回だけ行う。
+新しいURLで、そこに無い部屋コードを入力した人は、前のURLの同じ部屋へ送る（`PREVIOUS_URL`）。
+新しい部屋は、前のURLでは作れない。
+
+リリースのたびには更新しない。安全に関わる修正など、前のURLにも届けたいときは、`main` に入れた後でオーナーが `Move URL`（`move-url.yml`）を手動で実行する。両方のURLに `main` の内容が公開される。
+
+前のURLは2027年2月をめどに閉じる。`env.previous`、`PREVIOUS_URL`、`MOVED_TO` を使う処理、`move-url.yml` を消すPRをマージし、オーナーがCloudflareで `planning-porker-app` のWorkerを削除する。
 
 ### 承認後のリリース
 
