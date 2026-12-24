@@ -130,6 +130,8 @@ src/
     vote-result.tsx           # 公開結果のまとめ（一致・割れ・両端の人）
     reveal-watch.ts           # 公開を見届けたかと、公開後に票が減ったか（DOMに依存しない）
     corner-controls.tsx       # 右上の言語・テーマメニュー（ThemeMenu の描画と両メニューの開閉）
+    language-switch.ts        # 部屋の中での、開き直さない言語切り替え（開き直すと票が消える）
+    display-name.ts           # 言語切り替え後の表示名の決定（DOMに依存しない）
     locale.ts                 # <html lang> から表示言語を読み取り、文言 `t` を公開する
     tsconfig.json             # ブラウザ用 tsconfig（DOM lib + jsxImportSource: hono/jsx/dom）
 public/
@@ -142,6 +144,7 @@ docs/
   AUTO_RELEASE_CHECKLISTS.md  # 上記の各工程の品質チェックリスト
 test/
   default-names.test.ts
+  display-name.test.ts
   my-vote.test.ts
   poker-room.test.ts
   reveal-watch.test.ts
@@ -173,6 +176,7 @@ test/
   日本語だけ足して英語を忘れると型エラーになる。
 - サーバー側は `messagesFor(locale)`、ブラウザ側は `src/client/locale.ts` の `t` から参照する
   （ブラウザ側の言語はサーバーが出力した `<html lang>` から読む）。
+- 部屋の中では開き直さずに言語が替わるので、`t` から取り出した文をモジュールの定数や state に持たない。
 - 表示言語の決定順は「`pp_lang` Cookie（`/lang/:locale` で切り替え）→ `Accept-Language` → 既定の日本語」。
 - Durable Object はユーザーの言語を知らないので、エラーは文言ではなく `ErrorCode`（`src/types.ts`）を送り、
   ブラウザ側で `t.errors[code]` に変換する。
