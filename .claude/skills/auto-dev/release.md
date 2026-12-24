@@ -13,6 +13,8 @@
 
 ## 候補PRの本文
 
+まとめPRでは、[bundle.md の変更点](bundle.md#prの本文)も合わせて使う。
+
 書き方は `pr-review` スキルの[PRの書き方](../pr-review/SKILL.md#prの書き方)に従い、候補では次の内容を入れる。
 
 ```markdown

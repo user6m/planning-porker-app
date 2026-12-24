@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changedFiles, decide } from "./release-gate.mjs";
+import { changedFiles, decide, mergedPull } from "./release-gate.mjs";
 
 const bot = { login: "github-actions[bot]" };
 const ok = {
@@ -45,6 +45,22 @@ for (const [name, change] of Object.entries({
 		assert.ok(result.reason);
 	});
 }
+
+test("まとめPRをマージしたら、取り込んだPRではなくまとめPRを選ぶ", () => {
+	const pull = (number, sha, ...labels) => ({
+		number,
+		merge_commit_sha: sha,
+		labels: labels.map((name) => ({ name })),
+	});
+	const member = pull(1, "a", "next-release");
+	const bundle = pull(2, "a", "auto-release", "demo");
+	assert.equal(mergedPull([member, bundle], "a"), bundle);
+	assert.equal(mergedPull([pull(3, "b", "auto-release"), member], "a"), member);
+	assert.equal(mergedPull([], "a"), undefined);
+	assert.throws(() => mergedPull([bundle, pull(4, "a", "auto-release")], "a"), {
+		message: /#2, #4/,
+	});
+});
 
 test("文書と .claude/ だけの違いは、デモとの違いに数えない", () => {
 	const file = (path, sha) => ({ type: "blob", mode: "100644", path, sha });

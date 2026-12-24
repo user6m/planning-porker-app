@@ -26,6 +26,23 @@ export function changedFiles(before, after) {
 }
 
 /**
+ * マージコミットに対応するPR。まとめPRをマージすると、取り込んだPRも同じコミットでマージ済みになりうるので、
+ * 候補のラベルが付いたものを優先する。候補が2つ以上あれば、どれのデモと比べるべきか決められないので例外を投げる。
+ */
+export function mergedPull(pulls, sha) {
+	const merged = pulls.filter((pull) => pull.merge_commit_sha === sha);
+	const candidates = merged.filter(({ labels }) =>
+		labels.some(({ name }) => name === CANDIDATE_LABEL),
+	);
+	if (candidates.length > 1) {
+		throw new Error(
+			`候補のPRが2つ以上あります: ${candidates.map(({ number }) => `#${number}`).join(", ")}`,
+		);
+	}
+	return candidates[0] ?? merged[0];
+}
+
+/**
  * @returns release: 本番へ出すか。reason があれば、候補なのに条件を満たさず止めたことを表す
  */
 export function decide({ pull, owner, changes, statuses, version, tagExists }) {
@@ -72,9 +89,7 @@ function main() {
 		GITHUB_SHA: sha,
 		GITHUB_OUTPUT,
 	} = process.env;
-	const found = api(`repos/${repo}/commits/${sha}/pulls`).find(
-		(candidate) => candidate.merge_commit_sha === sha,
-	);
+	const found = mergedPull(api(`repos/${repo}/commits/${sha}/pulls`), sha);
 	// 一覧には merged_by が含まれないので取り直す
 	const pull = found && api(`repos/${repo}/pulls/${found.number}`);
 	let result = { release: false };
