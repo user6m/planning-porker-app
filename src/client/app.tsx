@@ -1,4 +1,4 @@
-// プランニングポーカーのルーム画面 (ブラウザ側) のエントリポイント。
+// ルーム画面 (ブラウザ側) のエントリポイント。
 // hono/jsx/dom の関数コンポーネントで実装し、Vite で /app.js にバンドルされる。
 // Worker (src/) からは import しないこと (サーバー側は hono/jsx、こちらは hono/jsx/dom の別ランタイム)。
 import { render } from "hono/jsx/dom";

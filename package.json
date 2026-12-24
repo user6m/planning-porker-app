@@ -1,8 +1,8 @@
 {
 	"name": "planning-porker-app",
-	"version": "2026.12.2",
+	"version": "2026.12.3",
 	"private": true,
-	"description": "複数人でリアルタイムに見積もりを行えるプランニングポーカーアプリ",
+	"description": "カードを一斉に開いて、チームで見積もりポイントを出し合うアプリ",
 	"type": "module",
 	"scripts": {
 		"dev": "vite build && concurrently -k -n vite,wrangler \"vite build --watch --clearScreen false\" \"wrangler dev\"",

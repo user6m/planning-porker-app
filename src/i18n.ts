@@ -128,7 +128,7 @@ export interface Messages {
 const ja: Messages = {
 	langName: "日本語",
 	htmlLang: "ja",
-	appName: "プランニングポーカー",
+	appName: "みつもりフラッシュ",
 	tagline: "チームでリアルタイムに見積もりポイントを出し合えるツールです。",
 	demoBadge: (version) => `デモ版 v${version}`,
 	demoNotice:
@@ -155,7 +155,7 @@ const ja: Messages = {
 	},
 	room: {
 		backToTop: "← トップへ戻る",
-		pageTitle: (roomId) => `部屋 ${roomId} - プランニングポーカー`,
+		pageTitle: (roomId) => `部屋 ${roomId} - みつもりフラッシュ`,
 		fallbackRoomName: (roomId) => `部屋 ${roomId}`,
 		roomCode: "部屋コード:",
 		copyLink: "招待リンクをコピー",
@@ -233,7 +233,7 @@ const ja: Messages = {
 const en: Messages = {
 	langName: "English",
 	htmlLang: "en",
-	appName: "Planning Poker",
+	appName: "Point Flush",
 	tagline: "Estimate story points together, in real time.",
 	demoBadge: (version) => `Demo v${version}`,
 	demoNotice:
@@ -259,7 +259,7 @@ const en: Messages = {
 	},
 	room: {
 		backToTop: "← Back to top",
-		pageTitle: (roomId) => `Room ${roomId} - Planning Poker`,
+		pageTitle: (roomId) => `Room ${roomId} - Point Flush`,
 		fallbackRoomName: (roomId) => `Room ${roomId}`,
 		roomCode: "Room code:",
 		copyLink: "Copy invite link",

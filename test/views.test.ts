@@ -105,9 +105,7 @@ describe("GET /rooms/:id", () => {
 		expect(res.status).toBe(200);
 
 		const body = await res.text();
-		expect(body).toContain(
-			"<title>部屋 AB12CD34 - プランニングポーカー</title>",
-		);
+		expect(body).toContain("<title>部屋 AB12CD34 - みつもりフラッシュ</title>");
 		expect(body).toContain(
 			'class="page page-room" data-room-id="AB12CD34" data-user-id="',
 		);
@@ -135,7 +133,7 @@ describe("表示言語", () => {
 		const res = await app.request("/", { headers: en }, testEnv);
 		const body = await res.text();
 		expect(body).toContain('<html lang="en">');
-		expect(body).toContain("<title>Planning Poker</title>");
+		expect(body).toContain("<title>Point Flush</title>");
 		expect(body).toContain("<h2>Create a new room</h2>");
 		expect(body).toContain("<h2>Join a room</h2>");
 		expect(body).toMatch(/name="hostName" value="Guest\d{4}"/);
@@ -158,7 +156,7 @@ describe("表示言語", () => {
 	it("ルーム画面のタイトルと切り替えリンクも英語になる", async () => {
 		const res = await app.request("/rooms/ab12cd34", { headers: en }, testEnv);
 		const body = await res.text();
-		expect(body).toContain("<title>Room AB12CD34 - Planning Poker</title>");
+		expect(body).toContain("<title>Room AB12CD34 - Point Flush</title>");
 		expect(body).toContain('href="/lang/ja?to=%2Frooms%2FAB12CD34"');
 	});
 
