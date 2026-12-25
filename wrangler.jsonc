@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "planning-porker-app",
+	"name": "point-flush",
 	"main": "src/index.ts",
 	"compatibility_date": "2025-09-05",
 	"compatibility_flags": ["nodejs_compat"],
@@ -29,7 +29,7 @@
 		}
 	],
 	"env": {
-		// 承認前の候補を試すためのデモ環境 (planning-porker-app-demo)。部屋のデータもシークレットも本番と分かれる。
+		// 承認前の候補を試すためのデモ環境 (point-flush-demo)。部屋のデータもシークレットも本番と分かれる。
 		// デプロイは .github/workflows/demo.yml が行う。手順は docs/AUTO_RELEASE.md を参照。
 		"demo": {
 			// durable_objects と vars はトップレベルから継承されないので、ここにも書く必要がある
@@ -43,6 +43,22 @@
 			},
 			"vars": {
 				"APP_ENV": "demo"
+			}
+		},
+		// 前の公開URL。前に作った部屋と配り済みの招待リンクを使えるようにしておき、トップページだけ新しいURLへ転送する。
+		// 部屋は最後の更新から30日で消える (ROOM_TTL_MS)。
+		"previous": {
+			"name": "planning-porker-app",
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "POKER_ROOM",
+						"class_name": "PokerRoom"
+					}
+				]
+			},
+			"vars": {
+				"MOVED_TO": "https://point-flush.te0.workers.dev/"
 			}
 		}
 	}

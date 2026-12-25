@@ -71,7 +71,7 @@ jobs:
       deploy: ${{ steps.deploy.outcome }}
       rollback: ${{ steps.rollback.outcome }}
     env:
-      PRODUCTION_URL: https://planning-porker-app.te0.workers.dev/
+      PRODUCTION_URL: https://point-flush.te0.workers.dev/
       VERSION: ${{ needs.gate.outputs.version }}
     steps:
       - name: Checkout

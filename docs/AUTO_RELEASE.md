@@ -97,7 +97,7 @@
 
 ### デモ環境
 
-本番とは別のWorker `planning-porker-app-demo` を、`wrangler.jsonc` の `env.demo` として用意する。
+本番とは別のWorker `point-flush-demo` を、`wrangler.jsonc` の `env.demo` として用意する。
 部屋のデータもシークレットも本番と分かれる。画面には「デモ版」とバージョンを常に表示し、検索エンジンには載せない。
 
 デプロイは `demo.yml` が、`demo` ラベルの付いたPRのCIが通るたびに行う。まだ承認されていないコードを扱うため、ジョブを2つに分ける。
@@ -106,6 +106,21 @@
 - **デプロイ:** `main` にある設定だけを使い、ビルド済みの成果物を送る。候補PRのスクリプトは実行しない。
 
 フォークからのPRは対象にしない。
+
+### 前の公開URL
+
+`planning-porker-app.te0.workers.dev` は、`wrangler.jsonc` の `env.previous` として残す。前に作った部屋はそこで使い続けられ、トップページは新しいURLへ転送する。
+新しいURLで、そこに無い部屋コードを入力した人は、前のURLの同じ部屋へ送る（`PREVIOUS_URL`）。
+どちらのURLにも無い部屋は、新しいURLで開く。前のURLの画面から新しい部屋は作れない。
+
+移行は `move-url.yml` が1回だけ行う。前のURLは移行したときの内容のまま更新しないので、安全に関わる問題が見つかったら、下の手順で予定より早く閉じる。
+
+前のURLは2027年2月をめどに、次の順で閉じる。先にWorkerを消すと、無い部屋コードを入力した人が、消えたURLへ送られてしまう。
+
+1. `env.previous`、`PREVIOUS_URL`、`MOVED_TO` を使う処理、`move-url.yml` を消すPRをマージする
+2. `wrangler.jsonc` を変えるPRは自動でリリースされないので、手動の `Release` で公開する
+3. 新しいURLで、無い部屋コードを入れても前のURLへ移らないことを確かめる
+4. オーナーがCloudflareで `planning-porker-app` のWorkerを削除する
 
 ### 承認後のリリース
 

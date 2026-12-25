@@ -12,7 +12,7 @@ import { LOCALES, type Locale, messagesFor } from "./i18n";
 import { RECENT_ROOM_DAYS, type RecentRoom } from "./recent-rooms";
 import type { UserSession } from "./session";
 
-const PRODUCTION_URL = "https://planning-porker-app.te0.workers.dev/";
+const PRODUCTION_URL = "https://point-flush.te0.workers.dev/";
 
 // FOUC 防止: CSS が読み込まれる前に保存済みテーマを適用する (corner-controls.js より前に同期実行される)。
 // html`` に ${} を使っていないので中身はエスケープされずそのまま出力される。
