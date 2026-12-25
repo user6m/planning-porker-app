@@ -95,7 +95,7 @@ describe("前の公開URL", () => {
 
 	it("新しいURLに無い部屋コードは、前のURLの同じ部屋へ送る", async () => {
 		const unknown = await app.request(
-			"/rooms/join?roomId=oldroom3",
+			`${movedTo}rooms/join?roomId=oldroom3`,
 			{},
 			testEnv,
 		);
@@ -113,18 +113,18 @@ describe("前の公開URL", () => {
 		);
 		const path = created.headers.get("location") ?? "";
 		const known = await app.request(
-			`/rooms/join?roomId=${path.replace("/rooms/", "")}`,
+			`${movedTo}rooms/join?roomId=${path.replace("/rooms/", "")}`,
 			{},
 			testEnv,
 		);
 		expect(known.headers.get("location")).toBe(path);
 	});
 
-	it("前のURLとデモでは、ほかのURLへ送らない", async () => {
+	it("デモや手元の環境では、ほかのURLへ送らない", async () => {
 		const res = await app.request(
-			"/rooms/join?roomId=OLDROOM4",
+			"http://localhost:8787/rooms/join?roomId=OLDROOM4",
 			{},
-			{ ...previousEnv, PREVIOUS_URL: undefined },
+			testEnv,
 		);
 		expect(res.headers.get("location")).toBe("/rooms/OLDROOM4");
 	});

@@ -24,6 +24,10 @@ function normalizeRoomId(input: string): string {
 	return input.trim().toUpperCase().slice(0, 16);
 }
 
+const PRODUCTION_HOST = "point-flush.te0.workers.dev";
+/** 前の公開URL (wrangler.jsonc の env.previous)。閉じるときに、使っている処理ごと消す */
+const PREVIOUS_URL = "https://planning-porker-app.te0.workers.dev/";
+
 const app = new Hono<{ Bindings: Bindings }>();
 
 function isDemo(env: Bindings): boolean {
@@ -106,13 +110,13 @@ app.get("/rooms/join", async (c) => {
 	if (!roomId) return c.redirect("/", 303);
 
 	// 前の公開URLで作った部屋のコードも、ここに入力される。黙って空の部屋を開かず、部屋のある前のURLへ送る
-	if (c.env.PREVIOUS_URL) {
+	if (new URL(c.req.url).host === PRODUCTION_HOST) {
 		const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
 		const info = await stub.fetch("https://poker-room.internal/info");
 		const { exists } = await info.json<{ exists: boolean }>();
 		if (!exists) {
 			const path = `/rooms/${encodeURIComponent(roomId)}`;
-			return c.redirect(new URL(path, c.env.PREVIOUS_URL).href, 303);
+			return c.redirect(new URL(path, PREVIOUS_URL).href, 303);
 		}
 	}
 	return c.redirect(`/rooms/${roomId}`, 303);
