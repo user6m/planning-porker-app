@@ -61,12 +61,12 @@ describe("PokerRoom", () => {
 	it("returns the room name from GET /info without changing it", async () => {
 		const stub = await initRoom("room-info", "スプリント2");
 		const res = await stub.fetch("https://poker-room.internal/info");
-		expect(await res.json()).toEqual({ roomName: "スプリント2" });
+		expect(await res.json()).toEqual({ roomName: "スプリント2", exists: true });
 
 		const empty = await getStub("room-info-empty").fetch(
 			"https://poker-room.internal/info",
 		);
-		expect(await empty.json()).toEqual({ roomName: "" });
+		expect(await empty.json()).toEqual({ roomName: "", exists: false });
 	});
 
 	it("keeps rooms independent even when they share an isolate", async () => {
@@ -270,7 +270,7 @@ describe("PokerRoom", () => {
 		expect(await runDurableObjectAlarm(stub)).toBe(true);
 
 		const res = await stub.fetch("https://poker-room.internal/info");
-		expect(await res.json()).toEqual({ roomName: "" });
+		expect(await res.json()).toEqual({ roomName: "", exists: false });
 		await runInDurableObject(stub, async (_instance, state) => {
 			expect(await state.storage.get("room")).toBeUndefined();
 			expect(await state.storage.getAlarm()).toBeNull();
@@ -286,7 +286,7 @@ describe("PokerRoom", () => {
 		expect(await runDurableObjectAlarm(stub)).toBe(true);
 
 		const res = await stub.fetch("https://poker-room.internal/info");
-		expect(await res.json()).toEqual({ roomName: "スプリント5" });
+		expect(await res.json()).toEqual({ roomName: "スプリント5", exists: true });
 		await runInDurableObject(stub, async (_instance, state) => {
 			expect(await state.storage.getAlarm()).toBeGreaterThanOrEqual(
 				before + ROOM_TTL_MS,

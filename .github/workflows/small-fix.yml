@@ -1,0 +1,100 @@
+name: Small fix
+
+# `small-fix` ラベルの付いたPRを、条件を満たすときだけ、オーナーの承認なしでマージする (docs/AUTO_RELEASE.md)。
+# Claude にはマージをさせず、main にあるこの条件だけで決める。
+#
+# pull_request_target は main にあるこのファイルで動くので、PR側で条件を書き換えても影響しない。
+# 書き込みの権限を持つため、PRのコードをチェックアウトも実行もしない。
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  merge:
+    if: >-
+      github.event.label.name == 'small-fix' &&
+      github.event.sender.login == github.repository_owner &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # ワークフロー全体に付けると、関係のないラベルの実行が、待っている修正を押し出してしまう
+    concurrency:
+      group: small-fix
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+      issues: write
+      pull-requests: write
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Decide whether this is a small fix
+        id: gate
+        run: node scripts/small-fix-gate.mjs
+
+      # sha を渡すのは、判定した後にpushされた内容をマージしないため
+      - name: Approve and merge
+        id: merge
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          SHA: ${{ steps.gate.outputs.sha }}
+        run: |
+          review=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" -f event=APPROVE -f commit_id="$SHA" \
+            -f body="小さな修正の条件を満たしたので、自動で承認しました。" --jq .id)
+          if ! merged=$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f merge_method=squash -f sha="$SHA" --jq .sha); then
+            # 応答だけが失敗し、実際にはマージできていることがある
+            merged=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.merged).merge_commit_sha')
+            if [ -z "$merged" ]; then
+              # 承認を残すと、後からpushした内容まで承認済みになる
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$review/dismissals" -f message="マージできなかったので取り消します。"
+              exit 1
+            fi
+          fi
+          echo "sha=$merged" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN でのマージは push のワークフローを起動しないので、公開の判定を明示的に始める
+      - name: Start the release
+        id: release
+        if: steps.merge.outcome == 'success'
+        env:
+          MERGED_SHA: ${{ steps.merge.outputs.sha }}
+        run: gh workflow run auto-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f merged_sha="$MERGED_SHA"
+
+      - name: Tell the owner
+        if: always()
+        env:
+          REASONS: ${{ steps.gate.outputs.reasons }}
+          MERGED: ${{ steps.merge.outcome == 'success' }}
+          RELEASING: ${{ steps.release.outcome == 'success' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$MERGED" = true ]; then
+            body="@$GITHUB_REPOSITORY_OWNER 小さな修正として、承認なしでマージしました。元に戻したいときは、Claudeに「#$PR を戻して」と伝えてください。"
+            if [ "$RELEASING" != true ]; then
+              body="$body **ただし、本番への公開を始められませんでした。**（[実行記録]($RUN_URL)）"
+              gh label create release-failed --repo "$GITHUB_REPOSITORY" --color B60205 --description "本番リリースの失敗" --force
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "#$PR の本番リリースを始められませんでした" --label release-failed \
+                --body "小さな修正として #$PR をマージしましたが、公開を始められませんでした。本番へは出していません。実行記録: $RUN_URL"
+            fi
+          else
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/small-fix" || true
+            body="@$GITHUB_REPOSITORY_OWNER 自動ではマージしませんでした。いつもどおり、オーナーの承認が必要です。理由: ${REASONS:-処理の途中で失敗しました}（[実行記録]($RUN_URL)）"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body"

@@ -69,7 +69,12 @@ export class PokerRoom extends DurableObject<Bindings> {
 		}
 
 		if (request.method === "GET" && url.pathname.endsWith("/info")) {
-			return Response.json({ roomName: this.room.roomName });
+			return Response.json({
+				roomName: this.room.roomName,
+				exists:
+					this.room.roomName !== "" ||
+					Object.keys(this.room.participants).length > 0,
+			});
 		}
 
 		if (request.headers.get("Upgrade") !== "websocket") {
