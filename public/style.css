@@ -1326,7 +1326,7 @@ button.secondary {
 
 	/* 右上の corner-controls (幅は約 10.5rem) の左に、同じ行で並べる */
 	.room-title {
-		flex: 1 1 14rem;
+		flex: 1 1 10.5rem;
 		padding-right: 0;
 	}
 
@@ -1508,6 +1508,12 @@ button.secondary {
 	text-decoration: underline;
 }
 
+/* 既定の枠では、すぐ上の接続の状態に掛かる */
+.first-time > summary:focus-visible {
+	outline-width: 2px;
+	outline-offset: 0;
+}
+
 .first-time-panel {
 	left: 0;
 	width: auto;
@@ -1527,15 +1533,13 @@ button.secondary {
 }
 
 @media (min-width: 40.01rem) {
-	/* 右の corner-controls のために空けた 10.5rem の左で、メニューの小窓と右端をそろえる */
-	.first-time-panel {
-		left: auto;
-		right: 10.5rem;
-		width: 14rem;
+	/* 右に余裕があるので、押した場所のすぐ下に開く */
+	.first-time {
+		position: relative;
 	}
 
-	.demo-notice ~ .page-room .first-time-panel {
-		right: 0;
+	.first-time-panel {
+		width: 20rem;
 	}
 }
 
