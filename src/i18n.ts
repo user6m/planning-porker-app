@@ -342,7 +342,7 @@ const ja: Messages = {
 			picked: (card, count) => `「${card}」 ${count}人`,
 			spectatorVotes: (count) => `観戦者の${count}票は数えません`,
 			leftBeforeReveal: (count) =>
-				`公開前に抜けた人の${count}票は数えていません`,
+				`公開前に抜けた${count}人の票は数えていません`,
 		},
 		hand: {
 			label: "手札",

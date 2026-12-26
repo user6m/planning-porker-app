@@ -571,7 +571,6 @@ button.secondary {
 /* 公開の前に抜けた票。伏せたままのカードを添えて、開いた票と区別する */
 .left-votes {
 	flex-basis: 100%;
-	font-size: 0.9rem;
 	font-weight: 600;
 	line-height: 1.5;
 	text-wrap: balance;
