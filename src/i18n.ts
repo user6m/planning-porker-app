@@ -506,6 +506,33 @@ const en: Messages = {
 
 export const MESSAGES: Record<Locale, Messages> = { ja, en };
 
+/** チャットなどにリンクを貼ったときに出る題名と説明 */
+export interface LinkPreview {
+	title: string;
+	description: string;
+}
+
+/**
+ * リンクの内容を読みに来るサービスは、見る人の言語を伝えないことが多い。
+ * 出し分けると片方の人が読めないので、日本語と英語を並べる。
+ * 途中で省略されることも多いので、大事なことは両方の言語とも前に置く。
+ */
+export const LINK_PREVIEWS: Record<"home" | "room", LinkPreview> = {
+	home: {
+		title: `${ja.appName} / ${en.appName}`,
+		description:
+			"登録不要 / Estimate with no sign-up. カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。 / Reveal estimate cards together and see whom to ask when votes split.",
+	},
+	room: {
+		title: "チーム見積もりの招待 / Estimate with your team",
+		description:
+			"登録不要 / Estimate with no sign-up. カードを1枚選んで、全員で一斉に開きます。 / Pick a card, then everyone reveals together.",
+	},
+};
+
+export const LINK_PREVIEW_IMAGE_ALT =
+	"4人がテーブルに見積もりのカードを出している絵。3枚は5、1枚だけ13。 / Four people putting estimate cards on a table: three show 5, one shows 13.";
+
 export function messagesFor(locale: Locale): Messages {
 	return MESSAGES[locale];
 }
