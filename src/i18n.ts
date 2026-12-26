@@ -387,7 +387,7 @@ const en: Messages = {
 	htmlLang: "en",
 	appName: "Point Flush",
 	tagline:
-		"Reveal estimates together, and see whom to ask when votes split. No sign-up.",
+		"Reveal your cards at once, and see who to ask when estimates split. No sign-up.",
 	demoBadge: (version) => `Demo v${version}`,
 	demoNotice:
 		"This is a test environment. It may change and lose data without notice. Do not enter real names or confidential information.",
