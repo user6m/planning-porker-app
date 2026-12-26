@@ -17,10 +17,19 @@ interface StoredRoom {
 	round?: number;
 	/** タイマー導入前に保存された部屋には無いので、読むときは `?? null` で扱う */
 	timer?: { durationMs: number; endsAt: number } | null;
+	/**
+	 * 投票した後、公開の前に抜けた人の id。戻った人を数えないために残し、公開したら人数だけにする。
+	 * ほかの参加者には送らない。
+	 */
+	leftVoterIds?: string[];
+	leftBeforeReveal?: number;
 }
 
 /** 最後に更新されてからこの期間が過ぎた部屋は削除する (トップページの「最近開いた部屋」の14日より長くとる) */
 export const ROOM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** 入室と退室を繰り返されても保存量が増え続けないよう、抜けた人の id はこの件数までにする */
+export const MAX_LEFT_VOTERS = 100;
 
 // 毎回新しいオブジェクトを返すこと。定数を共有すると、同じ isolate に載った
 // 別の部屋の DO どうしが同じオブジェクトを書き換え合い、部屋名や参加者が混ざる。
@@ -102,7 +111,10 @@ export class PokerRoom extends DurableObject<Bindings> {
 			isSpectator: false,
 		};
 		const participant = this.room.participants[userId];
-		if (participant) participant.name = name;
+		if (participant) {
+			participant.name = name;
+			delete participant.hasLeft;
+		}
 		await this.persist();
 		this.broadcastState();
 
@@ -132,6 +144,11 @@ export class PokerRoom extends DurableObject<Bindings> {
 			case "join": {
 				participant.name = message.name.trim().slice(0, 40) || participant.name;
 				participant.isSpectator = Boolean(message.isSpectator);
+				if (participant.isSpectator) {
+					this.room.leftVoterIds = this.leftVoterIds.filter(
+						(id) => id !== participant.id,
+					);
+				}
 				break;
 			}
 			case "vote": {
@@ -151,6 +168,8 @@ export class PokerRoom extends DurableObject<Bindings> {
 				break;
 			}
 			case "reveal": {
+				// 2人が同時に押すこともある。数え直すと、公開した瞬間の記録が変わる
+				if (!this.room.revealed) this.recordReveal();
 				this.room.revealed = true;
 				this.room.timer = null;
 				break;
@@ -159,7 +178,11 @@ export class PokerRoom extends DurableObject<Bindings> {
 				this.room.revealed = false;
 				this.room.round = this.round + 1;
 				this.room.timer = null;
-				for (const p of Object.values(this.room.participants)) p.vote = null;
+				this.forgetLeavers();
+				for (const p of Object.values(this.room.participants)) {
+					p.vote = null;
+					delete p.countedAtReveal;
+				}
 				break;
 			}
 			case "rename": {
@@ -210,10 +233,49 @@ export class PokerRoom extends DurableObject<Bindings> {
 			.getWebSockets(userId)
 			.some((socket) => socket !== ws);
 		if (!hasOtherConnection) {
-			delete this.room.participants[userId];
+			this.leave(userId);
+			if (this.ctx.getWebSockets().every((socket) => socket === ws)) {
+				this.forgetLeavers();
+			}
 			await this.persist();
 		}
 		this.broadcastState();
+	}
+
+	private leave(userId: string): void {
+		const participant = this.room.participants[userId];
+		if (!participant) return;
+		const { vote, isSpectator, countedAtReveal } = participant;
+		if (this.room.revealed && (vote !== null || countedAtReveal)) {
+			participant.hasLeft = true;
+			return;
+		}
+		delete this.room.participants[userId];
+		if (!this.room.revealed && vote !== null && !isSpectator) {
+			this.room.leftVoterIds = [
+				...new Set([...this.leftVoterIds, userId]),
+			].slice(-MAX_LEFT_VOTERS);
+		}
+	}
+
+	private recordReveal(): void {
+		for (const p of Object.values(this.room.participants)) {
+			p.countedAtReveal = !p.isSpectator;
+		}
+		// 戻った時点で外すと、投票し直さずにまた抜けたときに、票が抜けたことが分からなくなる
+		this.room.leftBeforeReveal = this.leftVoterIds.filter(
+			(id) => !this.room.participants[id],
+		).length;
+		this.room.leftVoterIds = [];
+	}
+
+	/** 抜けた人の記録は、その回の間だけ残す。リセットしたときと、誰もいなくなったときに消す */
+	private forgetLeavers(): void {
+		this.room.leftVoterIds = [];
+		this.room.leftBeforeReveal = 0;
+		for (const [id, p] of Object.entries(this.room.participants)) {
+			if (p.hasLeft) delete this.room.participants[id];
+		}
 	}
 
 	async alarm(): Promise<void> {
@@ -236,20 +298,34 @@ export class PokerRoom extends DurableObject<Bindings> {
 		return this.room.round ?? 0;
 	}
 
+	private get leftVoterIds(): string[] {
+		return this.room.leftVoterIds ?? [];
+	}
+
 	private toPublicState(): RoomState {
 		const timer = this.room.timer ?? null;
+		const participants = Object.values(this.room.participants);
 		return {
 			roomId: this.ctx.id.toString(),
 			roomName: this.room.roomName,
 			round: this.round,
 			revealed: this.room.revealed,
-			participants: Object.values(this.room.participants).map((p) => ({
+			participants: participants.map((p) => ({
 				id: p.id,
 				name: p.name,
 				isSpectator: p.isSpectator,
 				hasVoted: p.vote !== null,
 				vote: this.room.revealed ? p.vote : null,
+				hasLeft: p.hasLeft ?? false,
 			})),
+			leftBeforeReveal: this.room.leftBeforeReveal ?? 0,
+			// この記録が無い版で公開した部屋は、票が抜けたかが分からないので false になる
+			allRevealedVotesCounted: participants.every(
+				(p) =>
+					p.vote === null ||
+					p.countedAtReveal === false ||
+					(p.countedAtReveal === true && !p.isSpectator),
+			),
 			timer: timer && {
 				durationMs: timer.durationMs,
 				remainingMs: Math.max(0, timer.endsAt - Date.now()),

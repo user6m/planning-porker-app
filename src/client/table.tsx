@@ -197,6 +197,8 @@ const Fan: FC<{ value: CardValue; count: number }> = ({ value, count }) => {
 	);
 };
 
+const LeftMark: FC = () => <span class="left-mark">{t.room.left}</span>;
+
 const Names: FC<{ people: Participant[]; userId: string }> = ({
 	people,
 	userId,
@@ -204,7 +206,8 @@ const Names: FC<{ people: Participant[]; userId: string }> = ({
 	<ul class="group-names">
 		{people.map((p) => (
 			<li key={p.id} class="participant">
-				<bdi class="name">{displayName(p, userId)}</bdi>
+				<bdi class="name">{displayName(p, userId)}</bdi>{" "}
+				{p.hasLeft && <LeftMark />}
 			</li>
 		))}
 	</ul>
@@ -225,6 +228,12 @@ const Spectators: FC<{
 						<bdi class="name">{displayName(p, userId)}</bdi>
 						{/* 通常の空白だと、印だけが次の行に折れて、誰のものか読み違える */}
 						{p.vote !== null && `\u00A0(${p.vote})`}
+						{p.hasLeft && (
+							<>
+								{"\u00A0"}
+								<LeftMark />
+							</>
+						)}
 						{!revealed && p.hasVoted && (
 							<>
 								{"\u00A0"}

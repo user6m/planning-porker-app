@@ -67,7 +67,12 @@ const Summary: FC<{
 					<strong id="vote-average">
 						{average === null ? "-" : formatAverage(average)}
 					</strong>
-				</span>
+				</span>{" "}
+				{result.leftBeforeReveal > 0 && (
+					<span class="left-votes">
+						{text.leftBeforeReveal(result.leftBeforeReveal)}{" "}
+					</span>
+				)}
 				{hint && <span class="summary-hint">{hint}</span>}
 			</div>
 			{/* 画面では並べたカードで分かるので、読み上げにだけ使う */}
@@ -143,7 +148,6 @@ const Counts: FC<{ result: VoteResult }> = ({ result }) => {
 	if (result.spectatorVotes > 0) {
 		items.push(text.spectatorVotes(result.spectatorVotes));
 	}
-	if (result.lostVotes > 0) items.push(text.lostVotes(result.lostVotes));
 	return (
 		<p class="summary-counts">
 			{onTable.map((item) => (
