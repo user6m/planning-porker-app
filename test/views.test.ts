@@ -49,6 +49,24 @@ describe("GET /", () => {
 	});
 });
 
+describe("トップページの説明", () => {
+	it.each([
+		["ja", [/一斉に開いて/, /割れたら、誰から話を聞くか/, /登録不要/]],
+		["en", [/Reveal your cards at once/, /who to ask/, /No sign-up/]],
+	] as const)(
+		"このアプリで分かることと、登録不要を伝える (%s)",
+		async (lang, parts) => {
+			const res = await app.request(
+				"/",
+				{ headers: { "accept-language": lang } },
+				testEnv,
+			);
+			const lead = (await res.text()).match(/<p class="lead">([^<]*)</)?.[1];
+			for (const part of parts) expect(lead).toMatch(part);
+		},
+	);
+});
+
 describe("前の公開URL", () => {
 	const movedTo = "https://point-flush.te0.workers.dev/";
 	const previousEnv = { ...testEnv, MOVED_TO: movedTo } as Bindings;
