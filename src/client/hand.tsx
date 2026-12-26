@@ -35,7 +35,7 @@ function statusText({
 	}
 	if (revealed) {
 		if (missed) return text.missed(missed);
-		return choice ? text.locked : text.lockedNoVote;
+		return choice ? text.locked(choice.value) : text.lockedNoVote;
 	}
 	if (choice) {
 		if (!choice.confirmed) return text.sending(choice.value);
@@ -51,42 +51,79 @@ export const Hand: FC<HandProps> = (props) => {
 	const { revealed, connected, myVote, onVote } = props;
 	const { choice } = myVote;
 	const locked = revealed !== false;
-	const recorded = choice?.confirmed && (connected || revealed);
+	const recorded = choice?.confirmed && connected;
 	const sending =
-		connected && !revealed && choice?.confirmed === false ? choice.value : null;
+		connected && choice?.confirmed === false ? choice.value : null;
+
+	// 公開すると手札を畳むので、押していたカードごとフォーカスが失われる。消える前に覚えておき、文に移す
+	const wasLocked = useRef(locked);
+	const moveFocus = useRef(false);
+	if (locked && !wasLocked.current) {
+		moveFocus.current =
+			document.activeElement?.closest("#cards") !== null &&
+			document.activeElement !== null;
+	}
+	wasLocked.current = locked;
+	useLayoutEffect(() => {
+		if (!moveFocus.current) return;
+		moveFocus.current = false;
+		document.getElementById("hand-status")?.focus();
+	}, [locked]);
 
 	return (
 		<>
-			<HandStatus text={statusText(props)} sending={sending} />
-			{/* biome-ignore lint/a11y/useSemanticElements: fieldset は既定の枠と余白が付き、flex の並びも崩れる */}
-			<div class="cards" id="cards" role="group" aria-label={t.room.hand.label}>
-				{CARD_DECK.map((value) => {
-					const mine = value === choice?.value;
-					const classes = ["card-btn"];
-					if (mine) classes.push(recorded ? "recorded" : "pending");
-					return (
-						<button
-							key={value}
-							type="button"
-							class={classes.join(" ")}
-							aria-pressed={mine && recorded ? "true" : "false"}
-							// disabled にすると、公開の瞬間にフォーカスが失われ、選べない理由も読まれない
-							aria-disabled={locked ? "true" : undefined}
-							aria-describedby="hand-status"
-							onClick={() => {
-								if (!locked) onVote(value);
-							}}
-						>
-							{mine && recorded && (
-								<span class="card-mark" aria-hidden="true">
-									✓
-								</span>
-							)}
-							{value}
-						</button>
-					);
-				})}
+			{/* 公開の前後で同じ要素を使い回す。作り直すと、文の変化が読まれず、フォーカスも失われる */}
+			<div class={revealed ? "hand-line my-result" : "hand-line"}>
+				{revealed && choice && (
+					<span key="card" class="my-card" aria-hidden="true">
+						{choice.value}
+					</span>
+				)}
+				<HandStatus
+					key="status"
+					text={statusText(props)}
+					sending={revealed ? null : sending}
+				/>
 			</div>
+			{!revealed && (
+				// biome-ignore lint/a11y/useSemanticElements: fieldset は既定の枠と余白が付き、flex の並びも崩れる
+				<div
+					class="cards"
+					id="cards"
+					role="group"
+					aria-label={t.room.hand.label}
+				>
+					{CARD_DECK.map((value) => {
+						const mine = value === choice?.value;
+						const note = t.room.hand.cardNotes[value];
+						const classes = ["card-btn"];
+						if (note) classes.push("card-word");
+						if (mine) classes.push(recorded ? "recorded" : "pending");
+						return (
+							<button
+								key={value}
+								type="button"
+								class={classes.join(" ")}
+								aria-pressed={mine && recorded ? "true" : "false"}
+								// disabled にすると、公開の瞬間にフォーカスが失われ、選べない理由も読まれない
+								aria-disabled={locked ? "true" : undefined}
+								aria-describedby="hand-status"
+								onClick={() => {
+									if (!locked) onVote(value);
+								}}
+							>
+								{mine && recorded && (
+									<span class="card-mark" aria-hidden="true">
+										✓
+									</span>
+								)}
+								{value}
+								{note && <span class="card-note">{note}</span>}
+							</button>
+						);
+					})}
+				</div>
+			)}
 		</>
 	);
 };
@@ -107,7 +144,7 @@ const HandStatus: FC<{ text: string; sending: CardValue | null }> = ({
 	}, [sending]);
 
 	return (
-		<p id="hand-status" class="hand-status" role="status">
+		<p id="hand-status" class="hand-status" role="status" tabindex={-1}>
 			{shown.current}
 		</p>
 	);

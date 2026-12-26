@@ -95,13 +95,13 @@ jobs:
       cancel-in-progress: false
     environment:
       name: demo
-      url: https://planning-porker-app-demo.te0.workers.dev/
+      url: https://point-flush-demo.te0.workers.dev/
     permissions:
       contents: read
       pull-requests: read
       statuses: write
     env:
-      DEMO_URL: https://planning-porker-app-demo.te0.workers.dev/
+      DEMO_URL: https://point-flush-demo.te0.workers.dev/
     steps:
       # build は並行して動くので、古いコミットが後から届くことがある。
       # 新しいコミットのデモを上書きすると、試した内容と記録がずれる。

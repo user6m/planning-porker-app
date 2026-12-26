@@ -1,6 +1,6 @@
 /**
  * 公開結果のまとめ。一致したか割れたかを言葉で伝え、割れたら理由を聞く相手 (両端の人) を示す。
- * 全員分の一覧は参加者欄に任せる。
+ * 全員分の一覧は Table に任せる。
  */
 import type { FC } from "hono/jsx/dom";
 import type { CardValue, RoomState } from "../types";
@@ -8,37 +8,29 @@ import {
 	formatAverage,
 	type VoteOutcome,
 	type VoteResult,
-	voteResult,
 } from "../vote-stats";
 import { t } from "./locale";
-import { type RevealWatch, votesSinceReveal } from "./reveal-watch";
 
 type Participant = RoomState["participants"][number];
 
 /** 公開前も空の領域を置いておく。文と同時に領域を足すと、読み上げられないことがある */
 export const VoteResultSummary: FC<{
-	state: RoomState | null;
-	revealWatch: RevealWatch | null;
+	/** 公開前は null */
+	result: VoteResult | null;
+	participants: Participant[];
 	userId: string;
-}> = ({ state, revealWatch, userId }) => (
-	<section
+}> = ({ result, participants, userId }) => (
+	<div
 		id="vote-summary"
 		class="vote-summary"
 		role="status"
 		// 改名のたびに全文が読み直されるのを防ぐ
 		aria-atomic="false"
 	>
-		{state?.revealed && (
-			<Summary
-				result={voteResult(
-					state.participants,
-					votesSinceReveal(revealWatch, state.participants),
-				)}
-				participants={state.participants}
-				userId={userId}
-			/>
+		{result && (
+			<Summary result={result} participants={participants} userId={userId} />
 		)}
-	</section>
+	</div>
 );
 
 const Summary: FC<{
@@ -60,21 +52,27 @@ const Summary: FC<{
 
 	return (
 		<>
-			<div class={unanimous ? "summary-head unanimous" : "summary-head"}>
-				<span class="summary-verdict">
-					{verdict}
-					{unanimous && <span class="summary-card">{outcome.value}</span>}
-				</span>{" "}
+			<div class="summary-head">
+				{unanimous && (
+					<span class="hand-rank">
+						{text.handRank(
+							participants.filter((p) => !p.isSpectator).length,
+						)}{" "}
+					</span>
+				)}
+				<span class="summary-verdict">{verdict}</span>{" "}
 				<span class="summary-average">
-					{t.room.average}{" "}
+					{/* 一致した数字が結論なので、平均とは書かない */}
+					{!unanimous && t.room.average}{" "}
 					<strong id="vote-average">
 						{average === null ? "-" : formatAverage(average)}
 					</strong>
 				</span>
 				{hint && <span class="summary-hint">{hint}</span>}
 			</div>
+			{/* 画面では並べたカードで分かるので、読み上げにだけ使う */}
 			{outcome.kind === "split" && (
-				<ul class="summary-ends">
+				<ul class="visually-hidden">
 					<End
 						label={text.lowest}
 						value={outcome.min}
@@ -122,9 +120,8 @@ const End: FC<{
 	people: { id: string; name: string }[];
 }> = ({ label, value, people }) => (
 	<li>
-		<span class="visually-hidden">{label} </span>
-		<span class="summary-card">{value}</span>{" "}
-		<span class="summary-names">
+		{label} {value}{" "}
+		<span>
 			{people.map(({ id, name }, i) => (
 				<span key={id}>
 					<bdi>{name}</bdi>
@@ -137,17 +134,23 @@ const End: FC<{
 
 const Counts: FC<{ result: VoteResult }> = ({ result }) => {
 	const text = t.room.result;
+	// 並べたカードを見れば分かる数は、読み上げにだけ使う
+	const onTable: string[] = [];
+	if (result.notVoted > 0) onTable.push(text.notVoted(result.notVoted));
+	if (result.unsure > 0) onTable.push(text.picked("?", result.unsure));
+	if (result.coffee > 0) onTable.push(text.picked("☕", result.coffee));
 	const items: string[] = [];
-	if (result.notVoted > 0) items.push(text.notVoted(result.notVoted));
-	if (result.unsure > 0) items.push(text.picked("?", result.unsure));
-	if (result.coffee > 0) items.push(text.picked("☕", result.coffee));
 	if (result.spectatorVotes > 0) {
 		items.push(text.spectatorVotes(result.spectatorVotes));
 	}
 	if (result.lostVotes > 0) items.push(text.lostVotes(result.lostVotes));
-	if (items.length === 0) return null;
 	return (
 		<p class="summary-counts">
+			{onTable.map((item) => (
+				<span key={item} class="visually-hidden">
+					{item}{" "}
+				</span>
+			))}
 			{items.map((item) => (
 				<span key={item}>{item} </span>
 			))}

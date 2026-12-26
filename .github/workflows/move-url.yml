@@ -1,0 +1,151 @@
+name: Move URL
+
+# 公開URLを point-flush へ移す。マージすると始まり、production の承認後に進む。
+# 途中で止まったら、直して手動でやり直せる。移し終わった後は、どう始めても何も公開しない。
+# 前のURLは、新しいURLで動くことを確かめてから転送に変える。途中で止まっても、前のURLは今までどおり使える。
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/move-url.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NEW_URL: https://point-flush.te0.workers.dev/
+  OLD_URL: https://planning-porker-app.te0.workers.dev/
+
+jobs:
+  # このファイルは依存の更新PRでも変わる。移し終わった後は、本番に触らない
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      # トップだけが転送され、部屋が壊れたまま止まったときは、やり直せるように「まだ」と判定する
+      - name: Check whether the URL has already moved
+        id: check
+        run: |
+          to() { curl -sS --max-time 10 --retry 3 -o /dev/null -w '%{redirect_url}' "$OLD_URL$1"; }
+          room="rooms/$(openssl rand -hex 8 | tr a-f A-F)"
+          # つながらないときに「まだ」と判定しないよう、if の外で取り出して失敗させる
+          top_to=$(to "")
+          room_to=$(to "$room")
+          if [ "$top_to" = "$NEW_URL" ] && [ "$room_to" = "$NEW_URL$room" ]; then run=false; else run=true; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: check
+    if: needs.check.outputs.run == 'true'
+    uses: ./.github/workflows/test.yml
+
+  move:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    # 本番への公開 (auto-release.yml / release.yml) と同時に動かさない
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    steps:
+      # check の後、承認を待つ間に別の実行で移し終わっていることがある。
+      # 失敗したジョブだけの再実行でも check は動かない。古い内容で本番を上書きしないよう、ここでも確かめる
+      - name: Stop if the URL has already moved
+        run: |
+          to() { curl -sS --max-time 10 --retry 3 -o /dev/null -w '%{redirect_url}' "$OLD_URL$1"; }
+          room="rooms/$(openssl rand -hex 8 | tr a-f A-F)"
+          # つながらないときに「まだ」と判定しないよう、if の外で取り出して失敗させる
+          top_to=$(to "")
+          room_to=$(to "$room")
+          if [ "$top_to" = "$NEW_URL" ] && [ "$room_to" = "$NEW_URL$room" ]; then
+            echo "::error::移行は終わっているので、何も公開しない"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # 途中で止まった後のやり直しでも、直した内容を公開し直す
+      - name: Deploy to the new URL
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if names=$(pnpm exec wrangler secret list --env="" 2>&1) && [[ "$names" == *SESSION_SECRET* ]]; then
+            pnpm exec wrangler deploy --minify --env=""
+            # 前回の公開とバージョンが同じことがあり、次の確認では新旧を見分けられない。行き渡るまで待つ
+            sleep 60
+            exit 0
+          fi
+          # Workerがまだ無いとき以外は止める。理由が分からないまま鍵を作り直すと、使っている人が新しいゲストになる
+          if [[ "$names" != *'Worker "point-flush" not found'* ]]; then
+            echo "$names"
+            exit 1
+          fi
+          secrets="$RUNNER_TEMP/secrets.json"
+          openssl rand -hex 32 | jq -R '{SESSION_SECRET: .}' > "$secrets"
+          pnpm exec wrangler deploy --minify --env="" --secrets-file "$secrets"
+          rm "$secrets"
+
+      - name: Smoke test
+        run: node scripts/smoke.mjs "$NEW_URL" "$(node -p 'require("./package.json").version')"
+
+      - name: Remember the current version of the old URL
+        id: previous
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          id=$(pnpm exec wrangler deployments status --env previous --json | jq -er '.versions | max_by(.percentage) | .version_id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Redirect the old URL
+        id: redirect
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler deploy --minify --env previous
+          # 固定のコードだと、その部屋を外から開かれて確認を失敗させられる
+          code=$(openssl rand -hex 8 | tr a-f A-F)
+          # デプロイ直後は古いバージョンが返ることがある
+          for _ in $(seq 20); do
+            top=$(curl -s --max-time 10 -o /dev/null -w '%{redirect_url}' "$OLD_URL" || true)
+            # 部屋のデータを読めなければ、ここで500になる
+            room=$(curl -s --max-time 10 -o /dev/null -w '%{redirect_url}' "${OLD_URL}rooms/$code" || true)
+            if [ "$top" = "$NEW_URL" ] && [ "$room" = "${NEW_URL}rooms/$code" ]; then exit 0; fi
+            sleep 3
+          done
+          echo "::error::前のURLが転送されない (トップ: $top / 部屋: $room)"
+          exit 1
+
+      - name: Restore the old URL
+        if: always() && (steps.redirect.outcome == 'failure' || steps.redirect.outcome == 'cancelled')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS: ${{ steps.previous.outputs.id }}
+        run: pnpm exec wrangler rollback "$PREVIOUS" --env previous --yes --message "転送の確認に失敗"

@@ -24,7 +24,7 @@ describe("GET /", () => {
 		expect(body).toContain('<html lang="ja">');
 		expect(body).toContain('class="page page-home"');
 		expect(body).toContain("<title>みつもりフラッシュ</title>");
-		expect(body).toContain("🃏 みつもりフラッシュ</h1>");
+		expect(body).toContain('<h1 class="app-name">みつもりフラッシュ</h1>');
 		// FOUC 防止のインラインスクリプトがエスケープされずに埋め込まれている
 		expect(body).toContain('localStorage.getItem("pp-theme")');
 		expect(body).toContain('id="theme-menu-root"');
@@ -46,6 +46,87 @@ describe("GET /", () => {
 		expect(body).toMatch(/name="hostName" value="\p{Emoji} [ァ-ー]+\d{2}"/u);
 		// 部屋名も手入力せずに済むよう、ランダムな既定値が入っている
 		expect(body).toMatch(/name="roomName" value="[^"]+の動物園"/);
+	});
+});
+
+describe("前の公開URL", () => {
+	const movedTo = "https://point-flush.te0.workers.dev/";
+	const previousEnv = { ...testEnv, MOVED_TO: movedTo } as Bindings;
+
+	it("トップページだけを新しいURLへ転送し、部屋はそのまま開ける", async () => {
+		const home = await app.request("/", {}, previousEnv);
+		expect(home.status).toBe(302);
+		expect(home.headers.get("location")).toBe(movedTo);
+
+		const created = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({ roomName: "前の部屋", hostName: "x" }),
+			},
+			testEnv,
+		);
+		const path = created.headers.get("location") ?? "";
+		const room = await app.request(path, {}, previousEnv);
+		expect(room.status).toBe(200);
+		expect(await room.text()).toContain('class="page page-room"');
+	});
+
+	it("前のURLにも無い部屋は、新しいURLで開く", async () => {
+		const res = await app.request("/rooms/OLDROOM2", {}, previousEnv);
+		expect(res.headers.get("location")).toBe(`${movedTo}rooms/OLDROOM2`);
+
+		const opened = await app.request("/rooms/OLDROOM2", {}, testEnv);
+		expect(opened.status).toBe(200);
+	});
+
+	it("新しい部屋は作らせず、新しいURLへ送る", async () => {
+		const res = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({ roomName: "部屋", hostName: "x" }),
+			},
+			previousEnv,
+		);
+		expect(res.status).toBe(303);
+		expect(res.headers.get("location")).toBe(movedTo);
+	});
+
+	it("新しいURLに無い部屋コードは、前のURLの同じ部屋へ送る", async () => {
+		const unknown = await app.request(
+			`${movedTo}rooms/join?roomId=oldroom3`,
+			{},
+			testEnv,
+		);
+		expect(unknown.headers.get("location")).toBe(
+			"https://planning-porker-app.te0.workers.dev/rooms/OLDROOM3",
+		);
+
+		const created = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({ roomName: "新しい部屋", hostName: "x" }),
+			},
+			testEnv,
+		);
+		const path = created.headers.get("location") ?? "";
+		const known = await app.request(
+			`${movedTo}rooms/join?roomId=${path.replace("/rooms/", "")}`,
+			{},
+			testEnv,
+		);
+		expect(known.headers.get("location")).toBe(path);
+	});
+
+	it("デモや手元の環境では、ほかのURLへ送らない", async () => {
+		const res = await app.request(
+			"http://localhost:8787/rooms/join?roomId=OLDROOM4",
+			{},
+			testEnv,
+		);
+		expect(res.headers.get("location")).toBe("/rooms/OLDROOM4");
 	});
 });
 

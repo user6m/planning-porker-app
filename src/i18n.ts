@@ -5,7 +5,7 @@
  * 両方から import される共有モジュールなので、DOM も Workers も参照しない純粋な TypeScript に保つこと。
  * Cookie の読み書きなど Worker 依存の処理は `src/locale.ts` 側に置く。
  */
-import type { ErrorCode } from "./types";
+import type { CardValue, ErrorCode } from "./types";
 
 export const LOCALES = ["ja", "en"] as const;
 
@@ -51,6 +51,22 @@ export interface Messages {
 	};
 	room: {
 		backToTop: string;
+		/** 伏せたカードの読み上げ */
+		hasVoted: string;
+		/** まだ投票していない人の席 */
+		notYet: string;
+		progress: (voted: number, total: number) => string;
+		/** 後ろに名前を並べる */
+		waitingFor: string;
+		waitingCount: (count: number) => string;
+		everyoneVoted: string;
+		people: (count: number) => string;
+		spectating: string;
+		invite: string;
+		/** 部屋に自分しかいないとき */
+		inviteHint: string;
+		/** 自分の表示名を出すメニューの読み上げ */
+		meMenu: (name: string) => string;
 		pageTitle: (roomId: string) => string;
 		fallbackRoomName: (roomId: string) => string;
 		roomCode: string;
@@ -61,6 +77,8 @@ export interface Messages {
 		spectatorOnly: string;
 		me: (name: string) => string;
 		reveal: string;
+		/** 未投票の人がいるうちの公開ボタン */
+		revealEarly: (waiting: number) => string;
 		reset: string;
 		/** 公開後に出す平均値のラベル。数値の票が無いときは値が "-" になる */
 		average: string;
@@ -76,6 +94,8 @@ export interface Messages {
 			splitHint: string;
 			splitNeighbors: string;
 			splitNeighborsHint: string;
+			/** 全員一致のときに出す、同じ数字がそろったポーカーの役の名前。count は2以上 */
+			handRank: (count: number) => string;
 			unanimous: string;
 			sameNumbers: (card: string) => string;
 			sameNumbersLeft: (card: string) => string;
@@ -99,7 +119,9 @@ export interface Messages {
 			offlinePick: string;
 			offlineVote: (card: string) => string;
 			offlineRevealed: string;
-			locked: string;
+			locked: (card: string) => string;
+			/** 数字でないカードに添える意味 */
+			cardNotes: Partial<Record<CardValue, string>>;
 			lockedNoVote: string;
 			missed: (card: string) => string;
 		};
@@ -110,7 +132,6 @@ export interface Messages {
 		timeUp: string;
 		qrAlt: string;
 		qrCaption: string;
-		qrToggle: string;
 		connected: string;
 		reconnecting: string;
 		error: (message: string) => string;
@@ -260,7 +281,7 @@ const ja: Messages = {
 		createButton: "部屋を作成",
 		joinHeading: "部屋に参加する",
 		joinQrHint:
-			"ホストに表示されたQRコードをスキャンして参加することもできます。",
+			"部屋にいる人の画面のQRコードをスキャンして参加することもできます。",
 		roomCodeLabel: "部屋コード",
 		roomCodePlaceholder: "例: AB12CD34",
 		joinButton: "参加する",
@@ -269,7 +290,18 @@ const ja: Messages = {
 		recentHint: (days) => `最後に開いてから${days}日以内の部屋です。`,
 	},
 	room: {
-		backToTop: "← トップへ戻る",
+		backToTop: "トップへ戻る",
+		hasVoted: "投票済み",
+		notYet: "まだ",
+		progress: (voted, total) => `投票中 ${voted} / ${total}人`,
+		waitingFor: "あと: ",
+		waitingCount: (count) => `あと${count}人`,
+		everyoneVoted: "全員が選びました。いっせいに開きましょう。",
+		people: (count) => `${count}人`,
+		spectating: "観戦",
+		invite: "招待",
+		inviteHint: "まだあなただけです。チームの人を招待しましょう。",
+		meMenu: (name) => `${name}（あなたの表示名と設定）`,
 		pageTitle: (roomId) => `部屋 ${roomId} - みつもりフラッシュ`,
 		fallbackRoomName: (roomId) => `部屋 ${roomId}`,
 		roomCode: "部屋コード:",
@@ -280,7 +312,8 @@ const ja: Messages = {
 		spectatorOnly: "観戦のみ",
 		me: (name) => `${name} (自分)`,
 		reveal: "公開する",
-		reset: "リセット",
+		revealEarly: (waiting) => `${waiting}人を待たずに公開`,
+		reset: "リセットして次へ",
 		average: "平均:",
 		result: {
 			noVoters: "投票する人がいません",
@@ -293,6 +326,9 @@ const ja: Messages = {
 			splitHint: "両端の理由を聞いてみましょう。",
 			splitNeighbors: "隣り合うカードで割れました",
 			splitNeighborsHint: "それぞれの理由を聞いてみましょう。",
+			handRank: (count) =>
+				["ワンペア！", "スリーカード！", "フォーカード！"][count - 2] ??
+				"ファイブカード！",
 			unanimous: "全員一致",
 			sameNumbers: (card) => `出た数字は、どれも ${card} です`,
 			sameNumbersLeft: (card) => `残っている数字は、どれも ${card} です`,
@@ -316,8 +352,9 @@ const ja: Messages = {
 			offlinePick: "切断中です。選んだカードは、つながったら送ります。",
 			offlineVote: (card) => `切断中です。つながったら ${card} を送ります。`,
 			offlineRevealed: "切断中です。つながると最新の状態に戻ります。",
-			locked:
-				"公開中はカードを変えられません。リセットされると、また選べます。",
+			locked: (card) =>
+				`あなたは ${card} です。リセットされると、また選べます。`,
+			cardNotes: { "?": "わからない", "☕": "休憩" },
 			lockedNoVote:
 				"公開中は選べません。今回の票はありません。リセットされると選べます。",
 			missed: (card) =>
@@ -329,7 +366,6 @@ const ja: Messages = {
 		timeUp: "時間切れ",
 		qrAlt: "部屋の招待URLのQRコード",
 		qrCaption: "スキャンして参加",
-		qrToggle: "QRコードを表示",
 		connected: "接続中",
 		reconnecting: "切断されました。再接続しています…",
 		error: (message) => `エラー: ${message}`,
@@ -364,7 +400,8 @@ const en: Messages = {
 		hostNameLabel: "Your display name",
 		createButton: "Create room",
 		joinHeading: "Join a room",
-		joinQrHint: "You can also scan the QR code shown to the host to join.",
+		joinQrHint:
+			"You can also scan the QR code on the screen of anyone in the room.",
 		roomCodeLabel: "Room code",
 		roomCodePlaceholder: "e.g. AB12CD34",
 		joinButton: "Join",
@@ -373,7 +410,18 @@ const en: Messages = {
 		recentHint: (days) => `Rooms you opened in the last ${days} days.`,
 	},
 	room: {
-		backToTop: "← Back to top",
+		backToTop: "Back to top",
+		hasVoted: "Voted",
+		notYet: "Not yet",
+		progress: (voted, total) => `Voted ${voted} / ${total}`,
+		waitingFor: "Waiting for ",
+		waitingCount: (count) => `Waiting for ${count} people`,
+		everyoneVoted: "Everyone has picked. Time to reveal!",
+		people: (count) => `${count} ${count === 1 ? "person" : "people"}`,
+		spectating: "Spectating",
+		invite: "Invite",
+		inviteHint: "It's just you so far. Invite your team.",
+		meMenu: (name) => `${name} (your name and settings)`,
 		pageTitle: (roomId) => `Room ${roomId} - Point Flush`,
 		fallbackRoomName: (roomId) => `Room ${roomId}`,
 		roomCode: "Room code:",
@@ -384,7 +432,8 @@ const en: Messages = {
 		spectatorOnly: "Spectator only",
 		me: (name) => `${name} (you)`,
 		reveal: "Reveal",
-		reset: "Reset",
+		revealEarly: (waiting) => `Reveal (${waiting} to go)`,
+		reset: "Reset for next vote",
 		average: "Average:",
 		result: {
 			noVoters: "No one here is voting",
@@ -397,6 +446,9 @@ const en: Messages = {
 			splitHint: "Ask both ends for their reasons.",
 			splitNeighbors: "Split between neighboring cards",
 			splitNeighborsHint: "Ask each side for its reasons.",
+			handRank: (count) =>
+				["One pair!", "Three of a kind!", "Four of a kind!"][count - 2] ??
+				"Five of a kind!",
 			unanimous: "Unanimous",
 			sameNumbers: (card) => `Every number vote is ${card}`,
 			sameNumbersLeft: (card) => `Every number left is ${card}`,
@@ -424,8 +476,8 @@ const en: Messages = {
 			offlineVote: (card) =>
 				`You're offline. Your ${card} will be sent when you're back.`,
 			offlineRevealed: "You're offline. This will update when you're back.",
-			locked:
-				"Cards are locked after the reveal. You can pick again after a reset.",
+			locked: (card) => `You picked ${card}. You can pick again after a reset.`,
+			cardNotes: { "?": "Not sure", "☕": "Break" },
 			lockedNoVote:
 				"Cards are locked. You have no vote this round. Pick again after a reset.",
 			missed: (card) =>
@@ -437,7 +489,6 @@ const en: Messages = {
 		timeUp: "Time's up",
 		qrAlt: "QR code for the room invite URL",
 		qrCaption: "Scan to join",
-		qrToggle: "Show QR code",
 		connected: "Connected",
 		reconnecting: "Disconnected. Reconnecting…",
 		error: (message) => `Error: ${message}`,

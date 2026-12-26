@@ -24,6 +24,10 @@ function normalizeRoomId(input: string): string {
 	return input.trim().toUpperCase().slice(0, 16);
 }
 
+const PRODUCTION_HOST = "point-flush.te0.workers.dev";
+/** 前の公開URL (wrangler.jsonc の env.previous)。閉じるときに、使っている処理ごと消す */
+const PREVIOUS_URL = "https://planning-porker-app.te0.workers.dev/";
+
 const app = new Hono<{ Bindings: Bindings }>();
 
 function isDemo(env: Bindings): boolean {
@@ -47,6 +51,9 @@ app.get("/lang/:locale", (c) => {
 });
 
 app.get("/", async (c) => {
+	// 前の公開URLでは、部屋だけを使い続けられるようにする。取り消せるように恒久的な転送にはしない
+	if (c.env.MOVED_TO) return c.redirect(c.env.MOVED_TO, 302);
+
 	const locale = resolveLocale(c);
 	const session = await getOrCreateSession(c, locale);
 	return c.html(
@@ -62,6 +69,9 @@ app.get("/", async (c) => {
 });
 
 app.post("/rooms", async (c) => {
+	// 開いたままだった前のトップページから送られてくる。前のURLに新しい部屋を増やさない
+	if (c.env.MOVED_TO) return c.redirect(c.env.MOVED_TO, 303);
+
 	const body = await c.req.parseBody();
 	const roomName = String(body.roomName ?? "").trim();
 	const hostName = String(body.hostName ?? "").trim();
@@ -101,6 +111,17 @@ app.post("/rooms", async (c) => {
 app.get("/rooms/join", async (c) => {
 	const roomId = normalizeRoomId(c.req.query("roomId") ?? "");
 	if (!roomId) return c.redirect("/", 303);
+
+	// 前の公開URLで作った部屋のコードも、ここに入力される。黙って空の部屋を開かず、部屋のある前のURLへ送る
+	if (new URL(c.req.url).host === PRODUCTION_HOST) {
+		const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
+		const info = await stub.fetch("https://poker-room.internal/info");
+		const { exists } = await info.json<{ exists: boolean }>();
+		if (!exists) {
+			const path = `/rooms/${encodeURIComponent(roomId)}`;
+			return c.redirect(new URL(path, PREVIOUS_URL).href, 303);
+		}
+	}
 	return c.redirect(`/rooms/${roomId}`, 303);
 });
 
@@ -111,7 +132,15 @@ app.get("/rooms/:id", async (c) => {
 
 	const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
 	const info = await stub.fetch("https://poker-room.internal/info");
-	const { roomName } = await info.json<{ roomName: string }>();
+	const { roomName, exists } = await info.json<{
+		roomName: string;
+		exists: boolean;
+	}>();
+	// 部屋コードの打ち間違いなどで、いずれ閉じる前のURLに新しい部屋を増やさない
+	if (c.env.MOVED_TO && !exists) {
+		const path = `/rooms/${encodeURIComponent(roomId)}`;
+		return c.redirect(new URL(path, c.env.MOVED_TO).href, 303);
+	}
 	rememberRoom(c, { id: roomId, name: roomName });
 
 	return c.html(
