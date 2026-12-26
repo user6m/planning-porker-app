@@ -11,6 +11,9 @@ import type { MyVote } from "./my-vote";
 /** これより早く記録された票では「送信しています」を出さない (文がちらつくため) */
 const SENDING_NOTICE_MS = 1000;
 
+/** 配列は、狭い画面で1文ずつ改行する文 */
+type StatusText = string | readonly string[];
+
 interface HandProps {
 	/** 部屋の状態がまだ届いていないときは null */
 	revealed: boolean | null;
@@ -25,7 +28,7 @@ function statusText({
 	connected,
 	isSpectator,
 	myVote: { choice, missed, wasReset },
-}: HandProps): string {
+}: HandProps): StatusText {
 	const text = t.room.hand;
 	if (revealed === null) return text.connecting;
 	if (!connected) {
@@ -128,7 +131,7 @@ export const Hand: FC<HandProps> = (props) => {
 	);
 };
 
-const HandStatus: FC<{ text: string; sending: CardValue | null }> = ({
+const HandStatus: FC<{ text: StatusText; sending: CardValue | null }> = ({
 	text,
 	sending,
 }) => {
@@ -145,7 +148,13 @@ const HandStatus: FC<{ text: string; sending: CardValue | null }> = ({
 
 	return (
 		<p id="hand-status" class="hand-status" role="status" tabindex={-1}>
-			{shown.current}
+			{typeof shown.current === "string"
+				? shown.current
+				: shown.current.map((sentence) => (
+						<span key={sentence} class="hand-sentence">
+							{sentence}
+						</span>
+					))}
 		</p>
 	);
 };

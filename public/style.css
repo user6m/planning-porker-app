@@ -407,7 +407,6 @@ button.secondary {
 	justify-content: flex-end;
 	gap: 0.5rem;
 	min-width: 0;
-	margin-left: auto;
 }
 
 .corner-menu.room-menu {
@@ -1311,6 +1310,8 @@ button.secondary {
 	/* 文が1行と2行の間で変わっても、カードが動かないようにする */
 	.hand-line:not(.my-result) .hand-status {
 		display: flex;
+		/* 案内の2文を1行ずつに分ける */
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		min-height: 3em;
@@ -1325,7 +1326,7 @@ button.secondary {
 
 	/* 右上の corner-controls (幅は約 10.5rem) の左に、同じ行で並べる */
 	.room-title {
-		flex: 1 1 14rem;
+		flex: 1 1 10.5rem;
 		padding-right: 0;
 	}
 
@@ -1446,6 +1447,99 @@ button.secondary {
 
 	.main-action {
 		flex: 0 1 22rem;
+	}
+}
+
+/* 上の帯の2段目。左は接続の状態と「はじめての方へ」、右はメニュー。
+   左の2行の高さの合計を、右のボタンと同じ 2.6rem にして、帯の高さを変えない */
+.room-tools {
+	position: relative;
+	display: grid;
+	grid-template: "status menus" 1.1rem "first menus" 1.5rem / auto minmax(0, 1fr);
+	gap: 0 0.5rem;
+}
+
+.status {
+	grid-area: status;
+	line-height: 1.1rem;
+}
+
+.first-time {
+	grid-area: first;
+	/* 説明の位置は、行の幅いっぱいを使えるよう .room-tools にそろえる */
+	position: static;
+}
+
+.room-menus {
+	/* 列いっぱいに広げる。余白で右へ寄せると、長い名前の分だけ列からはみ出す */
+	grid-area: menus;
+}
+
+/* 切れているときは、状態に1行を使う */
+.room-tools:has(.status-alert:not(:empty)) {
+	grid-template: "status status" auto "first menus" 2.6rem / auto minmax(0, 1fr);
+	row-gap: 0.5rem;
+	align-items: center;
+}
+
+.status-alert {
+	line-height: normal;
+}
+
+.first-time > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	height: 1.5rem;
+	color: var(--accent);
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	/* 続けて押したときに、文字が選択されて残るのを防ぐ */
+	user-select: none;
+}
+
+.first-time > summary::after {
+	content: "▾";
+	font-size: 0.7rem;
+}
+
+.first-time > summary:hover {
+	text-decoration: underline;
+}
+
+/* 既定の枠では、すぐ上の接続の状態に掛かる */
+.first-time > summary:focus-visible {
+	outline-width: 2px;
+	outline-offset: 0;
+}
+
+.first-time-panel {
+	left: 0;
+	width: auto;
+	max-width: none;
+	gap: 0.45rem;
+	padding: 0.8rem 1rem;
+	font-size: 0.875rem;
+	line-height: 1.55;
+}
+
+.first-time-panel p {
+	margin: 0;
+}
+
+.first-time-panel p:lang(ja) {
+	word-break: auto-phrase;
+}
+
+@media (min-width: 40.01rem) {
+	/* 押した場所の左端にそろえる。右の余白がないデモで名前が短いときは、画面からはみ出さないよう右端にそろえる */
+	.first-time-panel {
+		left: min(0px, 100% - 20rem);
+		right: auto;
+		width: 20rem;
 	}
 }
 

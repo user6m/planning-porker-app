@@ -204,6 +204,7 @@ const RoomBar: FC<{
 			>
 				{statusText(status)}
 			</p>
+			<FirstTimeGuide />
 			<div class="room-menus">
 				<details class="corner-menu room-menu" id="invite-menu">
 					<summary class="corner-menu-button">{t.room.invite}</summary>
@@ -252,6 +253,18 @@ const RoomBar: FC<{
 			</div>
 		</div>
 	</header>
+);
+
+/** はじめての人への説明。open を渡すと、票や状態が届いて描き直すたびに閉じてしまうので、開閉はブラウザに任せる */
+const FirstTimeGuide: FC = () => (
+	<details class="corner-menu first-time" id="first-time">
+		<summary>{t.room.firstTime.summary}</summary>
+		<div class="room-menu-panel first-time-panel">
+			{t.room.firstTime.points.map((point) => (
+				<p key={point}>{point}</p>
+			))}
+		</div>
+	</details>
 );
 
 const COPY_FEEDBACK_MS = 1500;
