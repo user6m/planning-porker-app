@@ -107,11 +107,14 @@ export interface Messages {
 			spectatorVotes: (count: number) => string;
 			lostVotes: (count: number) => string;
 		};
+		/** はじめての人への説明。points は3文まで */
+		firstTime: { summary: string; points: readonly string[] };
 		/** 手札のそばに出す、自分の票の状況 */
 		hand: {
 			label: string;
 			connecting: string;
-			pick: string;
+			/** 狭い画面では1文を1行に出す。日本語は21字を超えると、幅320pxで3行になる */
+			pick: readonly [string, string];
 			afterReset: string;
 			voted: (card: string) => string;
 			votedSpectating: (card: string) => string;
@@ -340,10 +343,21 @@ const ja: Messages = {
 			spectatorVotes: (count) => `観戦者の${count}票は数えません`,
 			lostVotes: (count) => `公開後に${count}票が抜けました`,
 		},
+		firstTime: {
+			summary: "はじめての方へ",
+			points: [
+				"数字は、作業どうしを比べた大きさで、大きいほど手間がかかります。",
+				"「?」と「☕」は、平均に入りません。",
+				"見るだけの方は、画面の上の自分の名前を押して、「観戦のみ」を選んでください。",
+			],
+		},
 		hand: {
 			label: "手札",
 			connecting: "接続しています…",
-			pick: "カードを選ぶと投票できます。",
+			pick: [
+				"時間ではなく、作業の大きさで選びます。",
+				"選んだ数字は、公開まで他の人に見えません。",
+			],
 			afterReset: "リセットされました。カードを選んでください。",
 			voted: (card) => `${card} で投票済みです。公開までは変えられます。`,
 			votedSpectating: (card) =>
@@ -462,10 +476,22 @@ const en: Messages = {
 			lostVotes: (count) =>
 				`${count} ${count === 1 ? "vote" : "votes"} removed after the reveal`,
 		},
+		firstTime: {
+			summary: "New here?",
+			points: [
+				"Numbers compare the size of the work: bigger means more effort.",
+				"“?” and “☕” don't count toward the average.",
+				"Just watching? Press your name at the top and check “Spectator only”.",
+			],
+		},
 		hand: {
 			label: "Your hand",
 			connecting: "Connecting…",
-			pick: "Pick a card to vote.",
+			// 1文目の末尾の空白は、広い画面で2文を1行に並べるときの間
+			pick: [
+				"Pick by the size of the work, not time. ",
+				"No one else sees your pick until the reveal.",
+			],
 			afterReset: "The room was reset. Pick a card.",
 			voted: (card) => `You voted ${card}. You can change it until the reveal.`,
 			votedSpectating: (card) =>

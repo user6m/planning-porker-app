@@ -932,6 +932,96 @@ button.secondary {
 	outline: none;
 }
 
+/* 手札の縁に付けたつまみ。画面に留まる .controls に付けるので、人数が増えても隠れない。
+   流れの外に置くのは、開いても手札を動かさないため。重なる先はテーブルの下端の余白で、
+   高さ 1.9rem は、その余白と縁の合計（狭い画面で 2.15rem）に収まる寸法。 */
+.first-time {
+	position: absolute;
+	bottom: 100%;
+	left: 0.75rem;
+	right: 0.75rem;
+	text-align: center;
+	/* つまみの左右では、下のテーブルを押せるようにする */
+	pointer-events: none;
+}
+
+.first-time > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 1.9rem;
+	padding: 0 1rem;
+	border-radius: 0.7rem 0.7rem 0 0;
+	background: var(--bg);
+	color: var(--muted);
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	list-style: none;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+.first-time > summary::-webkit-details-marker {
+	display: none;
+}
+
+/* 上へ開くので、閉じているときは上向き */
+.first-time > summary::after {
+	content: "▴";
+	font-size: 0.7rem;
+}
+
+.first-time[open] > summary::after {
+	content: "▾";
+}
+
+.first-time > summary:hover,
+.first-time[open] > summary {
+	color: var(--accent);
+}
+
+/* テーブルの緑の上に輪郭が出るので、緑ではなく文字の色にし、内側に描く */
+.first-time > summary:focus-visible {
+	outline-color: var(--fg);
+	outline-offset: -3px;
+}
+
+.first-time-panel {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	right: 0;
+	max-width: 30rem;
+	/* 低い画面では、上にはみ出して読めなくなる前に中で送る。23.5rem は、手札とつまみと上の帯の高さ */
+	max-height: max(6rem, calc(100dvh - 23.5rem));
+	overflow-y: auto;
+	margin: 0 auto;
+	padding: 0.8rem 1rem;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--card-bg);
+	color: var(--fg);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+	font-size: 0.875rem;
+	line-height: 1.55;
+	text-align: left;
+	pointer-events: auto;
+}
+
+.first-time-panel p {
+	margin: 0;
+}
+
+.first-time-panel p + p {
+	margin-top: 0.45rem;
+}
+
+.first-time-panel p:lang(ja) {
+	word-break: auto-phrase;
+}
+
 .my-result {
 	display: flex;
 	align-items: center;
@@ -1311,6 +1401,8 @@ button.secondary {
 	/* 文が1行と2行の間で変わっても、カードが動かないようにする */
 	.hand-line:not(.my-result) .hand-status {
 		display: flex;
+		/* 案内の2文を1行ずつに分ける */
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		min-height: 3em;
