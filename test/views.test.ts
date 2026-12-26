@@ -52,7 +52,7 @@ describe("GET /", () => {
 describe("トップページの説明", () => {
 	it.each([
 		["ja", [/一斉に開いて/, /割れたら、誰から話を聞くか/, /登録不要/]],
-		["en", [/Reveal estimates together/, /whom to ask/, /No sign-up/]],
+		["en", [/Reveal your cards at once/, /who to ask/, /No sign-up/]],
 	] as const)(
 		"このアプリで分かることと、登録不要を伝える (%s)",
 		async (lang, parts) => {
