@@ -481,7 +481,7 @@ const en: Messages = {
 			points: [
 				"Numbers compare the size of the work: bigger means more effort.",
 				"“?” and “☕” don't count toward the average.",
-				"Just watching? Press your name at the top and check “Spectator only”.",
+				"To just watch, press your name at the top and check “Spectator only”.",
 			],
 		},
 		hand: {

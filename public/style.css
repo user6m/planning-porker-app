@@ -407,7 +407,6 @@ button.secondary {
 	justify-content: flex-end;
 	gap: 0.5rem;
 	min-width: 0;
-	margin-left: auto;
 }
 
 .corner-menu.room-menu {
@@ -932,96 +931,6 @@ button.secondary {
 	outline: none;
 }
 
-/* 手札の縁に付けたつまみ。画面に留まる .controls に付けるので、人数が増えても隠れない。
-   流れの外に置くのは、開いても手札を動かさないため。重なる先はテーブルの下端の余白で、
-   高さ 1.9rem は、その余白と縁の合計（狭い画面で 2.15rem）に収まる寸法。 */
-.first-time {
-	position: absolute;
-	bottom: 100%;
-	left: 0.75rem;
-	right: 0.75rem;
-	text-align: center;
-	/* つまみの左右では、下のテーブルを押せるようにする */
-	pointer-events: none;
-}
-
-.first-time > summary {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-	height: 1.9rem;
-	padding: 0 1rem;
-	border-radius: 0.7rem 0.7rem 0 0;
-	background: var(--bg);
-	color: var(--muted);
-	font-size: 0.8rem;
-	font-weight: 600;
-	line-height: 1;
-	white-space: nowrap;
-	list-style: none;
-	cursor: pointer;
-	pointer-events: auto;
-}
-
-.first-time > summary::-webkit-details-marker {
-	display: none;
-}
-
-/* 上へ開くので、閉じているときは上向き */
-.first-time > summary::after {
-	content: "▴";
-	font-size: 0.7rem;
-}
-
-.first-time[open] > summary::after {
-	content: "▾";
-}
-
-.first-time > summary:hover,
-.first-time[open] > summary {
-	color: var(--accent);
-}
-
-/* テーブルの緑の上に輪郭が出るので、緑ではなく文字の色にし、内側に描く */
-.first-time > summary:focus-visible {
-	outline-color: var(--fg);
-	outline-offset: -3px;
-}
-
-.first-time-panel {
-	position: absolute;
-	bottom: 100%;
-	left: 0;
-	right: 0;
-	max-width: 30rem;
-	/* 低い画面では、上にはみ出して読めなくなる前に中で送る。23.5rem は、手札とつまみと上の帯の高さ */
-	max-height: max(6rem, calc(100dvh - 23.5rem));
-	overflow-y: auto;
-	margin: 0 auto;
-	padding: 0.8rem 1rem;
-	border: 1px solid var(--border);
-	border-radius: 10px;
-	background: var(--card-bg);
-	color: var(--fg);
-	box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
-	font-size: 0.875rem;
-	line-height: 1.55;
-	text-align: left;
-	pointer-events: auto;
-}
-
-.first-time-panel p {
-	margin: 0;
-}
-
-.first-time-panel p + p {
-	margin-top: 0.45rem;
-}
-
-.first-time-panel p:lang(ja) {
-	word-break: auto-phrase;
-}
-
 .my-result {
 	display: flex;
 	align-items: center;
@@ -1538,6 +1447,95 @@ button.secondary {
 
 	.main-action {
 		flex: 0 1 22rem;
+	}
+}
+
+/* 上の帯の2段目。左は接続の状態と「はじめての方へ」、右はメニュー。
+   左の2行の高さの合計を、右のボタンと同じ 2.6rem にして、帯の高さを変えない */
+.room-tools {
+	position: relative;
+	display: grid;
+	grid-template: "status menus" 1.1rem "first menus" 1.5rem / auto minmax(0, 1fr);
+	gap: 0 0.5rem;
+}
+
+.status {
+	grid-area: status;
+	line-height: 1.1rem;
+}
+
+.first-time {
+	grid-area: first;
+	/* 説明の位置は、行の幅いっぱいを使えるよう .room-tools にそろえる */
+	position: static;
+}
+
+.room-menus {
+	/* 列いっぱいに広げる。余白で右へ寄せると、長い名前の分だけ列からはみ出す */
+	grid-area: menus;
+}
+
+/* 切れているときは、状態に1行を使う */
+.room-tools:has(.status-alert:not(:empty)) {
+	grid-template: "status status" auto "first menus" 2.6rem / auto minmax(0, 1fr);
+	row-gap: 0.5rem;
+	align-items: center;
+}
+
+.status-alert {
+	line-height: normal;
+}
+
+.first-time > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	height: 1.5rem;
+	color: var(--accent);
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.first-time > summary::after {
+	content: "▾";
+	font-size: 0.7rem;
+}
+
+.first-time > summary:hover {
+	text-decoration: underline;
+}
+
+.first-time-panel {
+	left: 0;
+	width: auto;
+	max-width: none;
+	gap: 0.45rem;
+	padding: 0.8rem 1rem;
+	font-size: 0.875rem;
+	line-height: 1.55;
+}
+
+.first-time-panel p {
+	margin: 0;
+}
+
+.first-time-panel p:lang(ja) {
+	word-break: auto-phrase;
+}
+
+@media (min-width: 40.01rem) {
+	/* 右の corner-controls のために空けた 10.5rem の左で、メニューの小窓と右端をそろえる */
+	.first-time-panel {
+		left: auto;
+		right: 10.5rem;
+		width: 14rem;
+	}
+
+	.demo-notice ~ .page-room .first-time-panel {
+		right: 0;
 	}
 }
 

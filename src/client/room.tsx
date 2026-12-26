@@ -125,7 +125,6 @@ export const RoomApp: FC<{
 				}
 			/>
 			<section class="controls">
-				<FirstTimeGuide />
 				<Hand
 					revealed={state?.revealed ?? null}
 					connected={connected}
@@ -205,6 +204,7 @@ const RoomBar: FC<{
 			>
 				{statusText(status)}
 			</p>
+			<FirstTimeGuide />
 			<div class="room-menus">
 				<details class="corner-menu room-menu" id="invite-menu">
 					<summary class="corner-menu-button">{t.room.invite}</summary>
@@ -255,14 +255,11 @@ const RoomBar: FC<{
 	</header>
 );
 
-/**
- * はじめての人への説明。open を渡すと、票や状態が届いて描き直すたびに閉じてしまうので、開閉はブラウザに任せる。
- * corner-menu クラスを付けると、外側を押したときに閉じ、読みながらカードを選べない。
- */
+/** はじめての人への説明。open を渡すと、票や状態が届いて描き直すたびに閉じてしまうので、開閉はブラウザに任せる */
 const FirstTimeGuide: FC = () => (
-	<details class="first-time" id="first-time">
+	<details class="corner-menu first-time" id="first-time">
 		<summary>{t.room.firstTime.summary}</summary>
-		<div class="first-time-panel">
+		<div class="room-menu-panel first-time-panel">
 			{t.room.firstTime.points.map((point) => (
 				<p key={point}>{point}</p>
 			))}
