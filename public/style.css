@@ -1535,23 +1535,11 @@ button.secondary {
 }
 
 @media (min-width: 40.01rem) {
-	/* 右に余裕があるので、押した場所のすぐ下に開く */
-	.first-time {
-		position: relative;
-	}
-
+	/* 押した場所の左端にそろえる。右の余白がないデモで名前が短いときは、画面からはみ出さないよう右端にそろえる */
 	.first-time-panel {
+		left: min(0px, 100% - 20rem);
+		right: auto;
 		width: 20rem;
-	}
-
-	/* デモは帯の右の余白がないので、押した場所に合わせると画面からはみ出す */
-	.demo-notice ~ .page-room .first-time {
-		position: static;
-	}
-
-	.demo-notice ~ .page-room .first-time-panel {
-		left: auto;
-		right: 0;
 	}
 }
 
