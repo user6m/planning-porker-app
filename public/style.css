@@ -1497,6 +1497,8 @@ button.secondary {
 	line-height: 1;
 	white-space: nowrap;
 	cursor: pointer;
+	/* 続けて押したときに、文字が選択されて残るのを防ぐ */
+	user-select: none;
 }
 
 .first-time > summary::after {
@@ -1540,6 +1542,16 @@ button.secondary {
 
 	.first-time-panel {
 		width: 20rem;
+	}
+
+	/* デモは帯の右の余白がないので、押した場所に合わせると画面からはみ出す */
+	.demo-notice ~ .page-room .first-time {
+		position: static;
+	}
+
+	.demo-notice ~ .page-room .first-time-panel {
+		left: auto;
+		right: 0;
 	}
 }
 
