@@ -3,8 +3,10 @@ import {
 	runDurableObjectAlarm,
 	runInDurableObject,
 } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type PokerRoom, ROOM_TTL_MS } from "../src/durable-objects/poker-room";
+import type { ClientMessage, RoomState } from "../src/types";
+import { voteResult } from "../src/vote-stats";
 
 function getStub(name: string) {
 	const id = env.POKER_ROOM.idFromName(name);
@@ -293,5 +295,209 @@ describe("PokerRoom", () => {
 			);
 		});
 		alice.close();
+	});
+});
+
+describe("抜けた人の票", () => {
+	/** 参加者を1人つなぐ。state() と result() は、そこまでの操作が届いた後の状態を返す */
+	async function enter(stub: DurableObjectStub<PokerRoom>, userId: string) {
+		const ws = await connect(stub, userId, userId);
+		let latest: RoomState | undefined;
+		let onError = () => {};
+		ws.addEventListener("message", (event: MessageEvent) => {
+			const message = JSON.parse(event.data as string);
+			if (message.type === "state") latest = message.state;
+			else onError();
+		});
+		// 部屋は届いた順に返すので、わざと送った不正なメッセージの返事が来れば、それより前の状態も届いている
+		const state = async () => {
+			await new Promise<void>((resolve) => {
+				onError = resolve;
+				ws.send("sync");
+			});
+			return latest as RoomState;
+		};
+		return {
+			state,
+			result: async () => {
+				const now = await state();
+				return voteResult(now.participants, now);
+			},
+			send: async (message: ClientMessage) => {
+				ws.send(JSON.stringify(message));
+				await state();
+			},
+			leave: async () => {
+				ws.close();
+				await vi.waitFor(() =>
+					runInDurableObject(stub, async (instance: PokerRoom) => {
+						// biome-ignore lint/suspicious/noExplicitAny: private フィールドをテストのために参照する
+						const p = (instance as any).room.participants[userId];
+						if (p && !p.hasLeft) throw new Error("まだ退出していない");
+					}),
+				);
+			},
+		};
+	}
+
+	const stored = (stub: DurableObjectStub<PokerRoom>) =>
+		runInDurableObject(stub, async (_instance, state) =>
+			JSON.stringify(await state.storage.get("room")),
+		);
+
+	/** 3・3・13 に投票した3人 */
+	async function threeVoters(name: string) {
+		const stub = await initRoom(name, "抜けた票");
+		const alice = await enter(stub, "alice");
+		const bob = await enter(stub, "bob");
+		const carol = await enter(stub, "carol");
+		await alice.send({ type: "vote", value: "3" });
+		await bob.send({ type: "vote", value: "3" });
+		await carol.send({ type: "vote", value: "13" });
+		return { stub, alice, bob, carol };
+	}
+
+	it("公開前に抜けた票の数を、誰のものかを伝えずに知らせる", async () => {
+		const { alice, carol } = await threeVoters("left-before");
+		await carol.leave();
+		expect((await alice.state()).leftBeforeReveal).toBe(0);
+
+		await alice.send({ type: "reveal" });
+		expect(await alice.result()).toMatchObject({
+			outcome: { kind: "sameNumbersLeft", value: "3" },
+			leftBeforeReveal: 1,
+		});
+		expect(JSON.stringify(await alice.state())).not.toMatch(/carol|"13"/);
+	});
+
+	it("公開前に戻った人は、投票し直していなくても数えない", async () => {
+		const { stub, alice, carol } = await threeVoters("left-back");
+		await carol.leave();
+		const again = await enter(stub, "carol");
+		await again.send({ type: "vote", value: "13" });
+		await alice.send({ type: "reveal" });
+		expect(await alice.result()).toMatchObject({
+			outcome: { kind: "split" },
+			leftBeforeReveal: 0,
+		});
+	});
+
+	it("投票していない人と観戦者が抜けても、票が抜けたとは言わない", async () => {
+		const { stub, alice, carol } = await threeVoters("left-no-vote");
+		await carol.send({ type: "join", name: "carol", isSpectator: true });
+		await carol.leave();
+		const dave = await enter(stub, "dave");
+		await dave.leave();
+		await alice.send({ type: "reveal" });
+		expect(await alice.result()).toMatchObject({
+			outcome: { kind: "unanimous" },
+			leftBeforeReveal: 0,
+		});
+	});
+
+	it("公開した後に退出しても、結果は変わらない", async () => {
+		const { stub, alice, carol } = await threeVoters("left-after");
+		const dave = await enter(stub, "dave");
+		await alice.send({ type: "reveal" });
+		const before = await alice.result();
+		expect(before).toMatchObject({ outcome: { kind: "split" }, notVoted: 1 });
+
+		await carol.leave();
+		await dave.leave();
+		expect(await alice.result()).toEqual(before);
+		const left = async () =>
+			(await alice.state()).participants
+				.filter((p) => p.hasLeft)
+				.map((p) => p.id);
+		expect(await left()).toEqual(["carol", "dave"]);
+
+		const late = await enter(stub, "erin");
+		expect(await late.result()).toMatchObject({ outcome: before.outcome });
+		await late.leave();
+		expect(await alice.result()).toEqual(before);
+
+		await enter(stub, "carol");
+		expect(await left()).toEqual(["dave"]);
+		expect(await alice.result()).toEqual(before);
+	});
+
+	it("公開した後に観戦へ替えた人がいれば、全員一致としない", async () => {
+		const { alice, carol } = await threeVoters("left-spectate");
+		await alice.send({ type: "reveal" });
+		await carol.send({ type: "join", name: "carol", isSpectator: true });
+		const expected = {
+			outcome: { kind: "sameNumbersLeft", value: "3" },
+			spectatorVotes: 1,
+		};
+		expect(await alice.result()).toMatchObject(expected);
+		await carol.leave();
+		expect(await alice.result()).toMatchObject(expected);
+	});
+
+	it("投票してから観戦へ替えた人は、公開した後に退出しても残す", async () => {
+		const { alice, carol } = await threeVoters("left-spectator");
+		await carol.send({ type: "join", name: "carol", isSpectator: true });
+		await alice.send({ type: "reveal" });
+		const before = await alice.result();
+		expect(before).toMatchObject({
+			outcome: { kind: "unanimous" },
+			spectatorVotes: 1,
+		});
+		await carol.leave();
+		expect(await alice.result()).toEqual(before);
+	});
+
+	it("続けて公開を押しても、公開した瞬間の記録は変わらない", async () => {
+		const { alice, bob, carol } = await threeVoters("left-double");
+		await carol.leave();
+		await alice.send({ type: "reveal" });
+		await bob.send({ type: "reveal" });
+		expect((await alice.state()).leftBeforeReveal).toBe(1);
+	});
+
+	it("リセットすると、抜けた人の記録を消す", async () => {
+		const { stub, alice, bob, carol } = await threeVoters("left-reset");
+		await carol.leave();
+		expect(await stored(stub)).toContain("carol");
+		await alice.send({ type: "reveal" });
+		expect(await stored(stub)).not.toContain("carol");
+		await bob.leave();
+		expect(await stored(stub)).toContain("bob");
+
+		await alice.send({ type: "reset" });
+		expect(await stored(stub)).not.toMatch(/bob|carol/);
+		expect(await alice.state()).toMatchObject({
+			leftBeforeReveal: 0,
+			participants: [{ id: "alice" }],
+		});
+	});
+
+	it.each([false, true])(
+		"誰もいなくなると、抜けた人の記録を消す (公開後: %s)",
+		async (revealed) => {
+			const { stub, alice, bob, carol } = await threeVoters(
+				`left-empty-${revealed}`,
+			);
+			if (revealed) await alice.send({ type: "reveal" });
+			await carol.leave();
+			await bob.leave();
+			expect(await stored(stub)).toContain("carol");
+			await alice.leave();
+			expect(await stored(stub)).not.toMatch(/alice|bob|carol/);
+		},
+	);
+
+	it("この記録がない版で公開した部屋では、全員一致としない", async () => {
+		const { alice, bob, carol, stub } = await threeVoters("left-old");
+		await alice.send({ type: "reveal" });
+		await runInDurableObject(stub, async (instance: PokerRoom) => {
+			// biome-ignore lint/suspicious/noExplicitAny: private フィールドをテストのために参照する
+			const { participants } = (instance as any).room;
+			delete participants.carol;
+			delete participants.alice.countedAtReveal;
+			delete participants.bob.countedAtReveal;
+		});
+		await carol.leave();
+		expect((await bob.result()).outcome.kind).toBe("sameNumbersLeft");
 	});
 });
