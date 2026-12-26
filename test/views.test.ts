@@ -152,6 +152,77 @@ describe("デモ環境の表示", () => {
 	});
 });
 
+describe("リンクを貼ったときの見え方", () => {
+	const preview = async (path: string) => {
+		const res = await app.request(`https://example.com${path}`, {}, testEnv);
+		const head = (await res.text()).split("</head>")[0] ?? "";
+		const content = (name: string) =>
+			head.match(
+				new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`),
+			)?.[1];
+		return { res, content };
+	};
+
+	it("部屋は、用途と登録不要を日英で伝える", async () => {
+		const { content } = await preview("/rooms/PREVIEW1");
+		expect(content("og:title")).toMatch(
+			/チーム見積もりの招待.*Estimate with your team/,
+		);
+		expect(content("og:description")).toMatch(
+			/^登録不要 \/ Estimate with no sign-up/,
+		);
+		expect(content("description")).toBe(content("og:description"));
+	});
+
+	it("トップは、部屋とは違う紹介文にする", async () => {
+		const home = (await preview("/")).content;
+		const room = (await preview("/rooms/PREVIEW1")).content;
+		expect(home("og:title")).toBe("みつもりフラッシュ / Point Flush");
+		expect(home("og:description")).toMatch(
+			/^登録不要 \/ Estimate with no sign-up/,
+		);
+		expect(home("og:description")).not.toBe(room("og:description"));
+	});
+
+	it("部屋の名前、コード、参加者の名前を入れない", async () => {
+		const created = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({
+					roomName: "社外秘の見積もり",
+					hostName: "山田",
+				}),
+			},
+			testEnv,
+		);
+		const path = created.headers.get("location") ?? "";
+		const cookie = created.headers.getSetCookie().join("; ");
+		const res = await app.request(path, { headers: { cookie } }, testEnv);
+		const metas = (await res.text()).match(/<meta [^>]*>/g)?.join("") ?? "";
+		expect(metas).toContain("og:title");
+		expect(metas).toContain('property="og:site_name"');
+		for (const secret of ["社外秘", "山田", path.split("/").pop() ?? ""]) {
+			expect(metas).not.toContain(secret);
+		}
+	});
+
+	it("画像は、開いているサイト自身のURLにする", async () => {
+		for (const path of ["/", "/rooms/PREVIEW1"]) {
+			expect((await preview(path)).content("og:image")).toBe(
+				"https://example.com/link-preview.png",
+			);
+		}
+	});
+
+	it("本番でも、部屋だけを検索結果に載せない", async () => {
+		const robots = async (path: string) =>
+			(await preview(path)).res.headers.get("x-robots-tag");
+		expect(await robots("/rooms/PREVIEW1")).toBe("noindex");
+		expect(await robots("/")).toBeNull();
+	});
+});
+
 describe("POST /rooms のバリデーション", () => {
 	it("入力が不足していればエラー付きでトップページを 400 で返す", async () => {
 		const res = await app.request(
@@ -202,7 +273,7 @@ describe("GET /rooms/:id", () => {
 	it("ユーザー由来の値を HTML エスケープする", async () => {
 		const { renderRoom } = await import("../src/views");
 		const html = String(
-			await renderRoom("ja", false, "AB12CD34", {
+			await renderRoom("ja", false, "https://example.com", "AB12CD34", {
 				userId: "u1",
 				name: "<b>x</b>",
 			}),

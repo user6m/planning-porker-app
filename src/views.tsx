@@ -8,7 +8,13 @@
 import { html } from "hono/html";
 import type { Child, FC, PropsWithChildren } from "hono/jsx";
 import pkg from "../package.json";
-import { LOCALES, type Locale, messagesFor } from "./i18n";
+import {
+	LINK_PREVIEW_IMAGE_ALT,
+	LINK_PREVIEWS,
+	LOCALES,
+	type Locale,
+	messagesFor,
+} from "./i18n";
 import { RECENT_ROOM_DAYS, type RecentRoom } from "./recent-rooms";
 import type { UserSession } from "./session";
 
@@ -51,14 +57,42 @@ const LangMenu: FC<{ locale: Locale; path: string }> = ({ locale, path }) => {
 	);
 };
 
+/**
+ * チャットなどにリンクを貼ったときの見え方。
+ * 誰でも読めるので、部屋の名前やコード、参加者の名前を入れない。
+ */
+const LinkPreviewTags: FC<{ kind: "home" | "room"; origin: string }> = ({
+	kind,
+	origin,
+}) => {
+	const { title, description } = LINK_PREVIEWS[kind];
+	return (
+		<>
+			<meta name="description" content={description} />
+			<meta property="og:type" content="website" />
+			<meta property="og:site_name" content={LINK_PREVIEWS.home.title} />
+			<meta property="og:title" content={title} />
+			<meta property="og:description" content={description} />
+			{/* 相対パスの画像は、読み込まないサービスがある */}
+			<meta property="og:image" content={`${origin}/link-preview.png`} />
+			<meta property="og:image:width" content="1200" />
+			<meta property="og:image:height" content="630" />
+			<meta property="og:image:alt" content={LINK_PREVIEW_IMAGE_ALT} />
+			<meta name="twitter:card" content="summary_large_image" />
+		</>
+	);
+};
+
 const Layout: FC<
 	PropsWithChildren<{
 		title: string;
 		locale: Locale;
 		path: string;
 		demo: boolean;
+		preview: "home" | "room";
+		origin: string;
 	}>
-> = ({ title, locale, path, demo, children }) => {
+> = ({ title, locale, path, demo, preview, origin, children }) => {
 	const t = messagesFor(locale);
 	return (
 		<html lang={t.htmlLang}>
@@ -66,6 +100,7 @@ const Layout: FC<
 				<meta charset="UTF-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 				<title>{title}</title>
+				<LinkPreviewTags kind={preview} origin={origin} />
 				{/* sizes が無いと、SVG に対応したブラウザでも .ico が選ばれることがある */}
 				<link rel="icon" href="/favicon.ico" sizes="32x32" />
 				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -106,12 +141,21 @@ const Layout: FC<
 function page(
 	locale: Locale,
 	demo: boolean,
+	origin: string,
+	preview: "home" | "room",
 	path: string,
 	title: string,
 	body: Child,
 ) {
 	return html`<!doctype html>${(
-		<Layout title={title} locale={locale} path={path} demo={demo}>
+		<Layout
+			title={title}
+			locale={locale}
+			path={path}
+			demo={demo}
+			preview={preview}
+			origin={origin}
+		>
 			{body}
 		</Layout>
 	)}`;
@@ -241,6 +285,7 @@ const RoomPage: FC<{ roomId: string; session: UserSession }> = ({
 export function renderHome(
 	locale: Locale,
 	demo: boolean,
+	origin: string,
 	session: UserSession,
 	recentRooms: RecentRoom[],
 	defaultRoomName: string,
@@ -249,6 +294,8 @@ export function renderHome(
 	return page(
 		locale,
 		demo,
+		origin,
+		"home",
 		"/",
 		messagesFor(locale).appName,
 		<HomePage
@@ -264,12 +311,15 @@ export function renderHome(
 export function renderRoom(
 	locale: Locale,
 	demo: boolean,
+	origin: string,
 	roomId: string,
 	session: UserSession,
 ) {
 	return page(
 		locale,
 		demo,
+		origin,
+		"room",
 		`/rooms/${roomId}`,
 		messagesFor(locale).room.pageTitle(roomId),
 		<RoomPage roomId={roomId} session={session} />,
