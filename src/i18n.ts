@@ -265,7 +265,8 @@ const ja: Messages = {
 	langName: "日本語",
 	htmlLang: "ja",
 	appName: "みつもりフラッシュ",
-	tagline: "チームでリアルタイムに見積もりポイントを出し合えるツールです。",
+	tagline:
+		"カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。登録不要です。",
 	demoBadge: (version) => `デモ版 v${version}`,
 	demoNotice:
 		"お試し用の環境です。予告なく内容が変わり、データが消えることがあります。実名や社外秘の情報は入力しないでください。",
@@ -385,7 +386,8 @@ const en: Messages = {
 	langName: "English",
 	htmlLang: "en",
 	appName: "Point Flush",
-	tagline: "Estimate story points together, in real time.",
+	tagline:
+		"Reveal estimates together, and see whom to ask when votes split. No sign-up.",
 	demoBadge: (version) => `Demo v${version}`,
 	demoNotice:
 		"This is a test environment. It may change and lose data without notice. Do not enter real names or confidential information.",
