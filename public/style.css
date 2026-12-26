@@ -1352,6 +1352,16 @@ button.secondary {
 		min-height: 3em;
 		margin-bottom: 0.5rem;
 	}
+
+	/* 票が抜けた知らせの分だけ詰める。幅375pxで4種類に割れても、最大のカードが手札の裏に隠れない */
+	.table:has(.left-votes) {
+		gap: 0.75rem;
+		padding-top: 0.75rem;
+	}
+
+	.table:has(.left-votes) .vote-groups {
+		gap: 0.35rem;
+	}
 }
 
 @media (min-width: 40.01rem) {

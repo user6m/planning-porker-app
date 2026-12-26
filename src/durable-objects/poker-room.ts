@@ -18,7 +18,7 @@ interface StoredRoom {
 	/** タイマー導入前に保存された部屋には無いので、読むときは `?? null` で扱う */
 	timer?: { durationMs: number; endsAt: number } | null;
 	/**
-	 * 投票した後、公開の前に抜けた人の id。戻った人を外すために残し、公開したら人数だけにする。
+	 * 投票した後、公開の前に抜けた人の id。戻った人を数えないために残し、公開したら人数だけにする。
 	 * ほかの参加者には送らない。
 	 */
 	leftVoterIds?: string[];
@@ -27,6 +27,9 @@ interface StoredRoom {
 
 /** 最後に更新されてからこの期間が過ぎた部屋は削除する (トップページの「最近開いた部屋」の14日より長くとる) */
 export const ROOM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** 入室と退室を繰り返されても保存量が増え続けないよう、抜けた人の id はこの件数までにする */
+export const MAX_LEFT_VOTERS = 100;
 
 // 毎回新しいオブジェクトを返すこと。定数を共有すると、同じ isolate に載った
 // 別の部屋の DO どうしが同じオブジェクトを書き換え合い、部屋名や参加者が混ざる。
@@ -112,7 +115,6 @@ export class PokerRoom extends DurableObject<Bindings> {
 			participant.name = name;
 			delete participant.hasLeft;
 		}
-		this.room.leftVoterIds = this.leftVoterIds.filter((id) => id !== userId);
 		await this.persist();
 		this.broadcastState();
 
@@ -142,6 +144,11 @@ export class PokerRoom extends DurableObject<Bindings> {
 			case "join": {
 				participant.name = message.name.trim().slice(0, 40) || participant.name;
 				participant.isSpectator = Boolean(message.isSpectator);
+				if (participant.isSpectator) {
+					this.room.leftVoterIds = this.leftVoterIds.filter(
+						(id) => id !== participant.id,
+					);
+				}
 				break;
 			}
 			case "vote": {
@@ -245,7 +252,9 @@ export class PokerRoom extends DurableObject<Bindings> {
 		}
 		delete this.room.participants[userId];
 		if (!this.room.revealed && vote !== null && !isSpectator) {
-			this.room.leftVoterIds = [...this.leftVoterIds, userId];
+			this.room.leftVoterIds = [
+				...new Set([...this.leftVoterIds, userId]),
+			].slice(-MAX_LEFT_VOTERS);
 		}
 	}
 
@@ -253,7 +262,10 @@ export class PokerRoom extends DurableObject<Bindings> {
 		for (const p of Object.values(this.room.participants)) {
 			p.countedAtReveal = !p.isSpectator;
 		}
-		this.room.leftBeforeReveal = this.leftVoterIds.length;
+		// 戻った時点で外すと、投票し直さずにまた抜けたときに、票が抜けたことが分からなくなる
+		this.room.leftBeforeReveal = this.leftVoterIds.filter(
+			(id) => !this.room.participants[id],
+		).length;
 		this.room.leftVoterIds = [];
 	}
 

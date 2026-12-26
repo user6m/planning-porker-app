@@ -4,7 +4,11 @@ import {
 	runInDurableObject,
 } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
-import { type PokerRoom, ROOM_TTL_MS } from "../src/durable-objects/poker-room";
+import {
+	MAX_LEFT_VOTERS,
+	type PokerRoom,
+	ROOM_TTL_MS,
+} from "../src/durable-objects/poker-room";
 import type { ClientMessage, RoomState } from "../src/types";
 import { voteResult } from "../src/vote-stats";
 
@@ -382,6 +386,31 @@ describe("抜けた人の票", () => {
 		});
 	});
 
+	it("戻って、投票し直さずにまた抜けた人の票も数える", async () => {
+		const { stub, alice, carol } = await threeVoters("left-twice");
+		await carol.leave();
+		await (await enter(stub, "carol")).leave();
+		await alice.send({ type: "reveal" });
+		expect(await alice.result()).toMatchObject({
+			outcome: { kind: "sameNumbersLeft", value: "3" },
+			leftBeforeReveal: 1,
+		});
+	});
+
+	it("続けて抜けても1人と数え、観戦に替えて戻った人は数えない", async () => {
+		const { stub, alice, bob, carol } = await threeVoters("left-again");
+		await carol.leave();
+		const again = await enter(stub, "carol");
+		await again.send({ type: "vote", value: "13" });
+		await again.leave();
+		await bob.leave();
+		const watching = await enter(stub, "bob");
+		await watching.send({ type: "join", name: "bob", isSpectator: true });
+		await watching.leave();
+		await alice.send({ type: "reveal" });
+		expect((await alice.state()).leftBeforeReveal).toBe(1);
+	});
+
 	it("投票していない人と観戦者が抜けても、票が抜けたとは言わない", async () => {
 		const { stub, alice, carol } = await threeVoters("left-no-vote");
 		await carol.send({ type: "join", name: "carol", isSpectator: true });
@@ -486,6 +515,20 @@ describe("抜けた人の票", () => {
 			expect(await stored(stub)).not.toMatch(/alice|bob|carol/);
 		},
 	);
+
+	it("抜けた人の記録は、上限までしか増やさない", async () => {
+		const { stub, alice, carol } = await threeVoters("left-many");
+		await runInDurableObject(stub, async (instance: PokerRoom) => {
+			// biome-ignore lint/suspicious/noExplicitAny: private フィールドをテストのために参照する
+			(instance as any).room.leftVoterIds = Array.from(
+				{ length: MAX_LEFT_VOTERS },
+				(_, i) => `left-${i}`,
+			);
+		});
+		await carol.leave();
+		await alice.send({ type: "reveal" });
+		expect((await alice.state()).leftBeforeReveal).toBe(MAX_LEFT_VOTERS);
+	});
 
 	it("この記録がない版で公開した部屋では、全員一致としない", async () => {
 		const { alice, bob, carol, stub } = await threeVoters("left-old");

@@ -465,9 +465,7 @@ const en: Messages = {
 			spectatorVotes: (count) =>
 				`${count} spectator ${count === 1 ? "vote" : "votes"} not counted`,
 			leftBeforeReveal: (count) =>
-				count === 1
-					? "Not counted: 1 vote from someone who left before the reveal"
-					: `Not counted: ${count} votes from people who left before the reveal`,
+				`Not counted: ${count} who left before the reveal`,
 		},
 		hand: {
 			label: "Your hand",
