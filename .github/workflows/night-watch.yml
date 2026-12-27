@@ -4,8 +4,8 @@ name: Night watch
 # 運用ログのIssue (auto-dev-log) が開いていない間は、稼働前か停止中とみなして何もしない。
 on:
   schedule:
-    # 10:20 JST。夜間セッションは 2:11〜5:11、予備の回は 7:11〜10:11
-    - cron: "20 1 * * *"
+    # 11:20 JST。夜間セッションは 2:11〜5:11、予備の回は 8:11〜11:11
+    - cron: "20 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,10 +26,10 @@ jobs:
           offset=$((17 * 3600))
           since=$(date -u -d "@$((($(date +%s) - offset) / 86400 * 86400 + offset))" +%Y-%m-%dT%H:%M:%SZ)
           comments=$(gh api "repos/$GH_REPO/issues/$log/comments?since=$since" \
-            --jq '[.[] | select(.user.login == env.GITHUB_REPOSITORY_OWNER)] | length')
+            --jq '[.[] | select(.user.login == env.GITHUB_REPOSITORY_OWNER and (.body | contains("予備の回を開始") | not))] | length')
           if [ "$comments" -gt 0 ]; then echo "記録あり"; exit 0; fi
           open=$(gh issue list --label night-missing --state open --json number --jq length)
           if [ "$open" -gt 0 ]; then echo "通知済み"; exit 0; fi
           gh label create night-missing --color D93F0B --description "夜間セッションの記録がない" --force
           gh issue create --title "夜間セッションの記録がありません" --label night-missing --assignee "$GITHUB_REPOSITORY_OWNER" \
-            --body "昨夜の運用ログ (#$log) に、2:11の回も7:11の予備の回も記録がありません。Claudeの利用枠切れ、権限の確認待ち、エラーで止まった可能性があります。[定期タスクの画面](https://claude.ai/code/routines)で実行記録を確認してください。"
+            --body "昨夜の運用ログ (#$log) に、2:11の回も8:11の予備の回も記録がありません。Claudeの利用枠切れ、権限の確認待ち、エラーで止まった可能性があります。[定期タスクの画面](https://claude.ai/code/routines)で実行記録を確認してください。"
