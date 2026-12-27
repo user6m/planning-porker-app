@@ -26,7 +26,7 @@ jobs:
           offset=$((17 * 3600))
           since=$(date -u -d "@$((($(date +%s) - offset) / 86400 * 86400 + offset))" +%Y-%m-%dT%H:%M:%SZ)
           comments=$(gh api "repos/$GH_REPO/issues/$log/comments?since=$since" \
-            --jq '[.[] | select(.user.login == env.GITHUB_REPOSITORY_OWNER and (.body | contains("予備の回を開始") | not))] | length')
+            --jq '[.[] | select(.user.login == env.GITHUB_REPOSITORY_OWNER and (.body | startswith("[⚖️議長] 予備の回を開始") | not))] | length')
           if [ "$comments" -gt 0 ]; then echo "記録あり"; exit 0; fi
           open=$(gh issue list --label night-missing --state open --json number --jq length)
           if [ "$open" -gt 0 ]; then echo "通知済み"; exit 0; fi
