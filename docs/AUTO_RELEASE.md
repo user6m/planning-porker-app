@@ -40,7 +40,7 @@
 ### 小さな修正
 
 夜間に作った小さな不具合の修正は、ほかに承認待ちがなければ、オーナーの承認なしでマージする。Claudeはマージできないままにし、
-`small-fix` ラベルが付いたときに、`small-fix.yml` が `main` にある条件（[small-fix-gate.mjs](../scripts/small-fix-gate.mjs)）で確かめてマージする。
+`small-fix` ラベルが付いたときに、`small-fix-label.yml` の合図を受けて、`small-fix.yml` が `main` にある条件（[small-fix-gate.mjs](../scripts/small-fix-gate.mjs)）で確かめてマージする。
 
 | 条件 | 確かめるもの |
 | --- | --- |
