@@ -268,7 +268,7 @@ const ja: Messages = {
 	htmlLang: "ja",
 	appName: "みつもりフラッシュ",
 	tagline:
-		"カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。登録不要です。",
+		"全員のカードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。登録不要です。",
 	demoBadge: (version) => `デモ版 v${version}`,
 	demoNotice:
 		"お試し用の環境です。予告なく内容が変わり、データが消えることがあります。実名や社外秘の情報は入力しないでください。",
@@ -391,7 +391,7 @@ const en: Messages = {
 	htmlLang: "en",
 	appName: "Point Flush",
 	tagline:
-		"Reveal your cards at once, and see who to ask when estimates split. No sign-up.",
+		"Reveal everyone's cards at once. If estimates split, see who to ask. No sign-up.",
 	demoBadge: (version) => `Demo v${version}`,
 	demoNotice:
 		"This is a test environment. It may change and lose data without notice. Do not enter real names or confidential information.",
