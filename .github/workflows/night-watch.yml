@@ -4,8 +4,8 @@ name: Night watch
 # 運用ログのIssue (auto-dev-log) が開いていない間は、稼働前か停止中とみなして何もしない。
 on:
   schedule:
-    # 5:40 JST。夜間セッションは 2:11〜5:11
-    - cron: "40 20 * * *"
+    # 10:20 JST。夜間セッションは 2:11〜5:11、予備の回は 7:11〜10:11
+    - cron: "20 1 * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,4 +32,4 @@ jobs:
           if [ "$open" -gt 0 ]; then echo "通知済み"; exit 0; fi
           gh label create night-missing --color D93F0B --description "夜間セッションの記録がない" --force
           gh issue create --title "夜間セッションの記録がありません" --label night-missing --assignee "$GITHUB_REPOSITORY_OWNER" \
-            --body "昨夜の運用ログ (#$log) に記録がありません。権限の確認待ち、利用枠切れ、エラーで止まった可能性があります。Claudeの定期タスクの実行記録を確認してください。"
+            --body "昨夜の運用ログ (#$log) に、2:11の回も7:11の予備の回も記録がありません。Claudeの利用枠切れ、権限の確認待ち、エラーで止まった可能性があります。[定期タスクの画面](https://claude.ai/code/routines)で実行記録を確認してください。"
