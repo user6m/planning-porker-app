@@ -308,6 +308,11 @@ button.secondary {
 	outline-color: var(--gold);
 }
 
+/* トップページの右上のボタンは .home-table の外にあるが、緑の上に重なって見える。開いた一覧は白地なので含めない */
+.corner-controls:has(~ .page-home) .corner-menu-button:focus-visible {
+	outline-color: var(--gold);
+}
+
 /* 部屋の画面。上の帯、テーブル、手札の順に積み、余った高さはテーブルに渡す */
 .page-room {
 	display: flex;
