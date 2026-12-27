@@ -55,7 +55,7 @@ describe("トップページの説明", () => {
 			"ja",
 			[/全員のカードを一斉に開いて/, /割れたら、誰から話を聞くか/, /登録不要/],
 		],
-		["en", [/Reveal everyone's cards at once/, /who to ask/, /No sign-up/]],
+		["en", [/Reveal everyone&#39;s cards at once/, /who to ask/, /No sign-up/]],
 	] as const)(
 		"このアプリで分かることと、登録不要を伝える (%s)",
 		async (lang, parts) => {
