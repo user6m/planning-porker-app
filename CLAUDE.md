@@ -131,7 +131,6 @@ src/
     my-vote.ts                # 手元で選んだカードと、部屋に記録された自分の票の突き合わせ（DOMに依存しない）
     saved-room.ts             # 再読み込みに備えた、票と「観戦のみ」の一時保存（sessionStorage）
     vote-result.tsx           # 公開結果のまとめ（一致・割れ・両端の人）
-    reveal-watch.ts           # 公開を見届けたかと、公開後に票が減ったか（DOMに依存しない）
     corner-controls.tsx       # 右上の言語・テーマメニュー（ThemeMenu の描画と両メニューの開閉）
     language-switch.ts        # 部屋の中での、開き直さない言語切り替え（開き直すと票が消える）
     display-name.ts           # 言語切り替え後の表示名の決定（DOMに依存しない）
@@ -155,7 +154,6 @@ test/
   display-name.test.ts
   my-vote.test.ts
   poker-room.test.ts
-  reveal-watch.test.ts
   saved-room.test.ts
   session.test.ts
   views.test.ts               # ルート経由でレンダリング結果を検証
