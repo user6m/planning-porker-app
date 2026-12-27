@@ -1,0 +1,17 @@
+name: Small fix label
+
+# `small-fix` ラベルが付いたことを small-fix.yml に伝えるだけ。判定とマージは、main にある small-fix.yml が行う。
+# PR側で書き換えられるので、権限を渡さず、ここでの結果を判定の根拠にしない。
+on:
+  pull_request:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.label.name == 'small-fix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "small-fix.yml が続きを行う"

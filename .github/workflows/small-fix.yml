@@ -3,11 +3,14 @@ name: Small fix
 # `small-fix` ラベルの付いたPRを、条件を満たすときだけ、オーナーの承認なしでマージする (docs/AUTO_RELEASE.md)。
 # Claude にはマージをさせず、main にあるこの条件だけで決める。
 #
-# pull_request_target は main にあるこのファイルで動くので、PR側で条件を書き換えても影響しない。
+# ラベルが付くと small-fix-label.yml が動き、その完了を workflow_run で受ける。
+# workflow_run は常に main にあるこのファイルで動くので、PR側で条件を書き換えても影響しない。
+# pull_request_target なら1つで済むが、公開リポジトリでは既定で止められ、起動しない。
 # 書き込みの権限を持つため、PRのコードをチェックアウトも実行もしない。
 on:
-  pull_request_target:
-    types: [labeled]
+  workflow_run:
+    workflows: [Small fix label]
+    types: [completed]
 
 permissions:
   contents: read
@@ -17,11 +20,34 @@ defaults:
     shell: bash
 
 jobs:
-  merge:
+  find:
     if: >-
-      github.event.label.name == 'small-fix' &&
-      github.event.sender.login == github.repository_owner &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == github.repository_owner &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.find.outputs.pr }}
+    steps:
+      # ラベルの後にpushされていても見つける。最新の内容で判定し、通らなければ理由を知らせるため
+      - name: Find the labeled PR
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" |
+            jq -r '[.[] | select(any(.labels[]; .name == "small-fix"))][0].number // ""')
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+
+  merge:
+    needs: find
+    if: needs.find.outputs.pr != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # ワークフロー全体に付けると、関係のないラベルの実行が、待っている修正を押し出してしまう
@@ -37,7 +63,7 @@ jobs:
       statuses: read
     env:
       GH_TOKEN: ${{ github.token }}
-      PR: ${{ github.event.pull_request.number }}
+      PR: ${{ needs.find.outputs.pr }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v7

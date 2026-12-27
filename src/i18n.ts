@@ -62,6 +62,8 @@ export interface Messages {
 		everyoneVoted: string;
 		people: (count: number) => string;
 		spectating: string;
+		/** 公開した後に退出した人の名前に添える */
+		left: string;
 		invite: string;
 		/** 部屋に自分しかいないとき */
 		inviteHint: string;
@@ -105,7 +107,7 @@ export interface Messages {
 			notVoted: (count: number) => string;
 			picked: (card: string, count: number) => string;
 			spectatorVotes: (count: number) => string;
-			lostVotes: (count: number) => string;
+			leftBeforeReveal: (count: number) => string;
 		};
 		/** はじめての人への説明。points は3文まで */
 		firstTime: { summary: string; points: readonly string[] };
@@ -302,6 +304,7 @@ const ja: Messages = {
 		everyoneVoted: "全員が選びました。いっせいに開きましょう。",
 		people: (count) => `${count}人`,
 		spectating: "観戦",
+		left: "退出",
 		invite: "招待",
 		inviteHint: "まだあなただけです。チームの人を招待しましょう。",
 		meMenu: (name) => `${name}（あなたの表示名と設定）`,
@@ -334,14 +337,15 @@ const ja: Messages = {
 				"ファイブカード！",
 			unanimous: "全員一致",
 			sameNumbers: (card) => `出た数字は、どれも ${card} です`,
-			sameNumbersLeft: (card) => `残っている数字は、どれも ${card} です`,
+			sameNumbersLeft: (card) => `数えた数字は、どれも ${card} です`,
 			lowest: "最小",
 			highest: "最大",
 			nameSeparator: "、",
 			notVoted: (count) => `未投票 ${count}人`,
 			picked: (card, count) => `「${card}」 ${count}人`,
 			spectatorVotes: (count) => `観戦者の${count}票は数えません`,
-			lostVotes: (count) => `公開後に${count}票が抜けました`,
+			leftBeforeReveal: (count) =>
+				`公開前に抜けた${count}人の票は数えていません`,
 		},
 		firstTime: {
 			summary: "はじめての方へ",
@@ -433,6 +437,7 @@ const en: Messages = {
 		everyoneVoted: "Everyone has picked. Time to reveal!",
 		people: (count) => `${count} ${count === 1 ? "person" : "people"}`,
 		spectating: "Spectating",
+		left: "has left",
 		invite: "Invite",
 		inviteHint: "It's just you so far. Invite your team.",
 		meMenu: (name) => `${name} (your name and settings)`,
@@ -465,7 +470,7 @@ const en: Messages = {
 				"Five of a kind!",
 			unanimous: "Unanimous",
 			sameNumbers: (card) => `Every number vote is ${card}`,
-			sameNumbersLeft: (card) => `Every number left is ${card}`,
+			sameNumbersLeft: (card) => `Every number counted is ${card}`,
 			lowest: "Lowest",
 			highest: "Highest",
 			nameSeparator: ", ",
@@ -473,8 +478,8 @@ const en: Messages = {
 			picked: (card, count) => `${count} picked ${card}`,
 			spectatorVotes: (count) =>
 				`${count} spectator ${count === 1 ? "vote" : "votes"} not counted`,
-			lostVotes: (count) =>
-				`${count} ${count === 1 ? "vote" : "votes"} removed after the reveal`,
+			leftBeforeReveal: (count) =>
+				`Not counted: ${count} who left before the reveal`,
 		},
 		firstTime: {
 			summary: "New here?",

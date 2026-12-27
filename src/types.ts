@@ -24,6 +24,10 @@ export interface Participant {
 	/** 見積もり値。未投票は null、投票済みだが公開前は "voted" 判定にのみ使う */
 	vote: CardValue | null;
 	isSpectator: boolean;
+	/** 公開したときに投票する側だったか。公開した後に加わった人と、公開前は undefined */
+	countedAtReveal?: boolean;
+	/** 公開した後に退出したか。その回の結果が変わらないよう、リセットまで残す */
+	hasLeft?: boolean;
 }
 
 /** WebSocket 経由でクライアントに送る、投票内容を隠した状態 */
@@ -40,7 +44,13 @@ export interface RoomState {
 		hasVoted: boolean;
 		/** revealed が true のときのみ実際の値が入る */
 		vote: CardValue | null;
+		/** 公開した後に退出したか */
+		hasLeft: boolean;
 	}>;
+	/** 投票した後、公開の前に抜けた人数。公開するまでは 0 */
+	leftBeforeReveal: number;
+	/** 公開したときに数えた票を、今もすべて数えているか。公開した後に観戦へ替えた人がいると false。公開するまでは意味を持たない */
+	allRevealedVotesCounted: boolean;
 	/**
 	 * 部屋で共有しているカウントダウン。動かしていないときは null。
 	 * 端末ごとの時計のずれを避けるため終了時刻ではなく残り時間を送り、
