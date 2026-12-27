@@ -7,7 +7,6 @@ import { Hand } from "./hand";
 import { enableLanguageSwitch } from "./language-switch";
 import { t, useLocale } from "./locale";
 import { RoomQrCode } from "./qr-code";
-import { votesSinceReveal } from "./reveal-watch";
 import { loadSpectator, saveSpectator } from "./saved-room";
 import { Table } from "./table";
 import { type ConnectionStatus, useRoomSocket } from "./use-room-socket";
@@ -36,23 +35,20 @@ export const RoomApp: FC<{
 
 	const displayName = () => nameRef.current.trim() || t.guestFallback;
 
-	const { state, status, connected, myVote, revealWatch, vote, send } =
-		useRoomSocket(roomId, () => ({
+	const { state, status, connected, myVote, vote, send } = useRoomSocket(
+		roomId,
+		() => ({
 			type: "join",
 			name: displayName(),
 			isSpectator: spectatorRef.current,
-		}));
+		}),
+	);
 
 	const roomName = state?.roomName
 		? state.roomName
 		: t.room.fallbackRoomName(roomId);
 	const revealed = state?.revealed ?? false;
-	const result = state?.revealed
-		? voteResult(
-				state.participants,
-				votesSinceReveal(revealWatch, state.participants),
-			)
-		: null;
+	const result = state?.revealed ? voteResult(state.participants, state) : null;
 
 	const onReveal = () => send({ type: "reveal" });
 	const onReset = () => send({ type: "reset" });

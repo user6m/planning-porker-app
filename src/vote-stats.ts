@@ -31,7 +31,7 @@ export type VoteOutcome =
 	| { kind: "unanimous"; value: CardValue }
 	/** 数字は同じだが、未投票や「?」「☕」の人がいて、全員一致とは言えない */
 	| { kind: "sameNumbers"; value: CardValue }
-	/** 今ある数字は同じだが、公開時に数えた票がすべて残っているとは言えない */
+	/** 今ある数字は同じだが、投票されたのに数えていない票がある */
 	| { kind: "sameNumbersLeft"; value: CardValue };
 
 export interface VoteResult {
@@ -41,15 +41,7 @@ export interface VoteResult {
 	unsure: number;
 	coffee: number;
 	spectatorVotes: number;
-	lostVotes: number;
-}
-
-/** 公開時に数えた票の、その後 */
-export interface VotesSinceReveal {
-	/** すべて今も数えているか。公開の瞬間を見ていない画面では分からないので false */
-	allCounted: boolean;
-	/** 退出や再読み込みで抜けた票の数。観戦に替えた人の票は spectatorVotes で伝えるので含めない */
-	lost: number;
+	leftBeforeReveal: number;
 }
 
 /**
@@ -60,19 +52,22 @@ export function voteResult(
 	participants: ReadonlyArray<
 		Pick<RoomState["participants"][number], "vote" | "isSpectator">
 	>,
-	sinceReveal: VotesSinceReveal,
+	{
+		leftBeforeReveal,
+		allRevealedVotesCounted,
+	}: Pick<RoomState, "leftBeforeReveal" | "allRevealedVotesCounted">,
 ): VoteResult {
 	const votes = participants.filter((p) => !p.isSpectator).map((p) => p.vote);
 	const count = (value: CardValue | null) =>
 		votes.filter((v) => v === value).length;
-	const outcome = voteOutcome(votes);
+	const outcome = voteOutcome(votes, leftBeforeReveal > 0);
 	return {
 		outcome:
-			!sinceReveal.allCounted &&
+			(leftBeforeReveal > 0 || !allRevealedVotesCounted) &&
 			(outcome.kind === "unanimous" || outcome.kind === "sameNumbers")
 				? { kind: "sameNumbersLeft", value: outcome.value }
 				: outcome,
-		lostVotes: sinceReveal.lost,
+		leftBeforeReveal,
 		average: averageVote(votes),
 		notVoted: count(null),
 		unsure: count("?"),
@@ -82,9 +77,12 @@ export function voteResult(
 	};
 }
 
-function voteOutcome(votes: ReadonlyArray<CardValue | null>): VoteOutcome {
+function voteOutcome(
+	votes: ReadonlyArray<CardValue | null>,
+	othersVoted: boolean,
+): VoteOutcome {
 	if (votes.length === 0) return { kind: "noVoters" };
-	if (votes.length === 1) return { kind: "oneVoter" };
+	if (votes.length === 1 && !othersVoted) return { kind: "oneVoter" };
 
 	const numbers = votes
 		.filter((v): v is CardValue => v !== null && Number.isFinite(Number(v)))

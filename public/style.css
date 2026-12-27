@@ -550,6 +550,11 @@ button.secondary {
 	margin-bottom: -1.25rem;
 }
 
+/* 数字だけが次の行に残るのを防ぐ */
+.summary-verdict {
+	text-wrap: balance;
+}
+
 .summary-head {
 	display: flex;
 	flex-wrap: wrap;
@@ -561,6 +566,26 @@ button.secondary {
 .summary-average strong {
 	font-size: 1.25rem;
 	font-variant-numeric: tabular-nums;
+}
+
+/* 公開の前に抜けた票。伏せたままのカードを添えて、開いた票と区別する */
+.left-votes {
+	flex-basis: 100%;
+	font-weight: 600;
+	line-height: 1.5;
+	text-wrap: balance;
+}
+
+.left-votes::before {
+	content: "";
+	display: inline-block;
+	width: 0.7rem;
+	height: 0.95rem;
+	margin-right: 0.4rem;
+	border: 1.5px solid var(--face);
+	border-radius: 2px;
+	background: var(--back);
+	vertical-align: -0.15rem;
 }
 
 .summary-hint {
@@ -767,6 +792,17 @@ button.secondary {
 	min-width: 0;
 	max-width: 100%;
 	overflow-wrap: anywhere;
+}
+
+/* 公開した後に退出した人。投票前の空席と同じ破線で囲む */
+.left-mark {
+	padding: 0.05rem 0.35rem;
+	border: 1px dashed var(--table-line);
+	border-radius: 4px;
+	color: var(--on-table-muted);
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
 }
 
 .group-count {
@@ -1315,6 +1351,16 @@ button.secondary {
 		justify-content: center;
 		min-height: 3em;
 		margin-bottom: 0.5rem;
+	}
+
+	/* 票が抜けた知らせの分だけ詰める。幅375pxで4種類に割れても、最大のカードが手札の裏に隠れない */
+	.table:has(.left-votes) {
+		gap: 0.75rem;
+		padding-top: 0.75rem;
+	}
+
+	.table:has(.left-votes) .vote-groups {
+		gap: 0.35rem;
 	}
 }
 
