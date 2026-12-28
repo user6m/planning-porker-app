@@ -24,12 +24,14 @@ const displayName = (p: Participant, userId: string) =>
 export const Table: FC<{
 	state: RoomState | null;
 	outcome: VoteOutcome | null;
+	/** 「?」の束を目立たせるか */
+	askUnsure: boolean;
 	userId: string;
 	/** 公開結果のまとめ。読み上げのため、公開前も置いておく */
 	summary: Child;
 	/** 自分しかいないときに出す、招待の案内 */
 	invite: Child;
-}> = ({ state, outcome, userId, summary, invite }) => {
+}> = ({ state, outcome, askUnsure, userId, summary, invite }) => {
 	const participants = state?.participants ?? [];
 	const revealed = state?.revealed ?? false;
 	const voters = participants.filter((p) => !p.isSpectator);
@@ -51,7 +53,12 @@ export const Table: FC<{
 				aria-live={revealed ? "off" : "polite"}
 			>
 				{revealed ? (
-					<VoteGroups voters={voters} outcome={outcome} userId={userId} />
+					<VoteGroups
+						voters={voters}
+						outcome={outcome}
+						askUnsure={askUnsure}
+						userId={userId}
+					/>
 				) : (
 					voters.map((p) => (
 						<div key={p.id} class="participant">
@@ -123,8 +130,9 @@ const Progress: FC<{ voters: Participant[] }> = ({ voters }) => {
 const VoteGroups: FC<{
 	voters: Participant[];
 	outcome: VoteOutcome | null;
+	askUnsure: boolean;
 	userId: string;
-}> = ({ voters, outcome, userId }) => {
+}> = ({ voters, outcome, askUnsure, userId }) => {
 	const groups = CARD_DECK.map((value) => ({
 		value,
 		people: voters.filter((p) => p.vote === value),
@@ -135,14 +143,18 @@ const VoteGroups: FC<{
 		<>
 			{groups.map(({ value, people }) => {
 				const end = endLabel(value, outcome);
+				const unsure = askUnsure && value === "?";
 				return (
-					<div key={value} class={end ? "vote-group end" : "vote-group"}>
+					<div key={value} class={groupClass(end !== undefined, unsure)}>
 						<Fan
 							value={value}
 							count={outcome?.kind === "unanimous" ? people.length : 1}
 						/>
 						<div class="group-people">
 							{end && <span class="end-label">{end}</span>}
+							{unsure && (
+								<span class="unsure-label">{t.room.hand.cardNotes["?"]}</span>
+							)}
 							<Names people={people} userId={userId} />
 						</div>
 						{people.length > 1 && (
@@ -162,6 +174,11 @@ const VoteGroups: FC<{
 		</>
 	);
 };
+
+function groupClass(end: boolean, unsure: boolean) {
+	if (end) return "vote-group end";
+	return unsure ? "vote-group unsure" : "vote-group";
+}
 
 function endLabel(value: CardValue, outcome: VoteOutcome | null) {
 	if (outcome?.kind !== "split") return undefined;
