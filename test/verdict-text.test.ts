@@ -21,9 +21,12 @@ describe("verdictText", () => {
 		]);
 		expect(hints("en", "1", "8", "?")).toEqual([
 			"Ask both ends for their reasons.",
-			"And ask “?” voters what's unclear.",
+			"Ask the “?” voter what's unclear.",
 		]);
-		expect(hints("ja", "5", "8", "?")).toHaveLength(2);
+		expect(hints("ja", "5", "8", "?")).toEqual([
+			"それぞれの理由を聞いてみましょう。",
+			"「?」の人には、わからない点を。",
+		]);
 	});
 
 	it("数字が割れていなければ、「?」の人への案内だけを出す", () => {
@@ -33,10 +36,24 @@ describe("verdictText", () => {
 			["?", "☕"],
 		] as const) {
 			expect(hints("ja", ...votes)).toEqual([
-				"「?」の人に、わからない点を聞いてみましょう。",
+				"「?」の人に、わからない点を聞きましょう。",
 			]);
-			expect(hints("en", ...votes)).toEqual(["Ask “?” voters what's unclear."]);
+			expect(hints("en", ...votes)).toEqual([
+				"Ask the “?” voter what's unclear.",
+			]);
 		}
+	});
+
+	it("「?」が2人以上なら、カードが隠れていても気づけるよう人数を添える", () => {
+		expect(hints("ja", "1", "8", "?", "?")[1]).toBe(
+			"「?」の2人には、わからない点を。",
+		);
+		expect(hints("ja", "3", "?", "?")).toEqual([
+			"「?」の2人に、わからない点を聞きましょう。",
+		]);
+		expect(hints("en", "3", "?", "?")).toEqual([
+			"Ask the 2 “?” voters what's unclear.",
+		]);
 	});
 
 	it("全員が「?」のときは、出し合う案内だけを出す", () => {

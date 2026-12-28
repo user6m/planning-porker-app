@@ -83,18 +83,29 @@ const Summary: FC<{
 				)}
 			</div>
 			{/* 画面では並べたカードで分かるので、読み上げにだけ使う */}
-			{outcome.kind === "split" && (
+			{(outcome.kind === "split" || result.askUnsure) && (
 				<ul class="visually-hidden">
-					<End
-						label={text.lowest}
-						value={outcome.min}
-						people={namesOf(outcome.min)}
-					/>
-					<End
-						label={text.highest}
-						value={outcome.max}
-						people={namesOf(outcome.max)}
-					/>
+					{outcome.kind === "split" && (
+						<>
+							<VotersOf
+								label={text.lowest}
+								value={outcome.min}
+								people={namesOf(outcome.min)}
+							/>
+							<VotersOf
+								label={text.highest}
+								value={outcome.max}
+								people={namesOf(outcome.max)}
+							/>
+						</>
+					)}
+					{result.askUnsure && (
+						<VotersOf
+							label={t.room.hand.cardNotes["?"]}
+							value="?"
+							people={namesOf("?")}
+						/>
+					)}
 				</ul>
 			)}
 			<Counts result={result} />
@@ -102,8 +113,8 @@ const Summary: FC<{
 	);
 };
 
-const End: FC<{
-	label: string;
+const VotersOf: FC<{
+	label?: string;
 	value: CardValue;
 	people: { id: string; name: string }[];
 }> = ({ label, value, people }) => (
@@ -125,7 +136,9 @@ const Counts: FC<{ result: VoteResult }> = ({ result }) => {
 	// 並べたカードを見れば分かる数は、読み上げにだけ使う
 	const onTable: string[] = [];
 	if (result.notVoted > 0) onTable.push(text.notVoted(result.notVoted));
-	if (result.unsure > 0) onTable.push(text.picked("?", result.unsure));
+	// 案内を出す回は、名前の一覧で伝わる
+	if (result.unsure > 0 && !result.askUnsure)
+		onTable.push(text.picked("?", result.unsure));
 	if (result.coffee > 0) onTable.push(text.picked("☕", result.coffee));
 	const items: string[] = [];
 	if (result.spectatorVotes > 0) {

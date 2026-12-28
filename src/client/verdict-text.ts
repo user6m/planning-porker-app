@@ -3,13 +3,18 @@ import type { Messages } from "../i18n";
 import type { VoteOutcome, VoteResult } from "../vote-stats";
 
 export function verdictText(
-	{ outcome, askUnsure }: Pick<VoteResult, "outcome" | "askUnsure">,
+	{
+		outcome,
+		askUnsure,
+		unsure,
+	}: Pick<VoteResult, "outcome" | "askUnsure" | "unsure">,
 	text: Messages["room"]["result"],
 ): { verdict: string; hints: string[] } {
 	const [verdict, hint] = outcomeText(outcome, text);
 	const hints = hint ? [hint] : [];
 	if (askUnsure === "everyone") hints.push(text.everyoneUnsureHint);
-	else if (askUnsure) hints.push(hint ? text.alsoUnsureHint : text.unsureHint);
+	else if (askUnsure)
+		hints.push(hint ? text.alsoUnsureHint(unsure) : text.unsureHint(unsure));
 	return { verdict, hints };
 }
 
