@@ -780,7 +780,8 @@ button.secondary {
 	min-width: 0;
 }
 
-.end-label {
+.end-label,
+.unsure-label {
 	display: inline-block;
 	margin-bottom: 0.15rem;
 	padding: 0 0.45rem;
@@ -791,16 +792,12 @@ button.secondary {
 	font-weight: 700;
 }
 
+/* border だと札が高くなり、横に並ぶ両端の名前とずれる */
 .unsure-label {
-	display: inline-block;
-	margin-bottom: 0.15rem;
-	padding: 0 calc(0.45rem - 1px);
-	border: 1px solid var(--gold);
-	border-radius: 4px;
+	background: none;
+	outline: 1px solid var(--gold);
+	outline-offset: -1px;
 	color: var(--gold);
-	font-size: 0.75rem;
-	font-weight: 700;
-	line-height: calc(1.5em - 2px);
 }
 
 .group-names {
