@@ -138,7 +138,6 @@ export interface Messages {
 		reconnecting: string;
 		error: (message: string) => string;
 	};
-	/** Durable Object から届くエラーコードの文言 */
 	/** 日ごとの利用数のページ (/stats) */
 	stats: {
 		heading: string;
@@ -148,6 +147,7 @@ export interface Messages {
 		rooms: string;
 		reveals: string;
 	};
+	/** Durable Object から届くエラーコードの文言 */
 	errors: Record<ErrorCode, string>;
 	/** セッション作成時に割り当てる既定の表示名。n は 0 以上 GUEST_NAME_COUNT 未満 */
 	guestName: (n: number) => string;
@@ -387,7 +387,7 @@ const ja: Messages = {
 	stats: {
 		heading: "利用数",
 		about:
-			"日ごとの合計です。日付は日本時間で、13か月分を残します。公開は、2人以上が投票した回だけを数えます。名前や部屋の情報は記録していません。",
+			"日ごとの合計です。日付は日本時間で、13か月分を残します。公開は、2人以上が投票した回だけを数えます。この集計に、名前や部屋の情報は含みません。",
 		empty: "まだ記録がありません。",
 		date: "日付",
 		rooms: "部屋の作成",
@@ -521,7 +521,7 @@ const en: Messages = {
 	stats: {
 		heading: "Usage",
 		about:
-			"Daily totals, by date in Japan time, kept for 13 months. Reveals are counted only when two or more people voted. No names or room details are recorded.",
+			"Daily totals, by date in Japan time, kept for 13 months. Reveals are counted only when two or more people voted. These totals contain no names or room details.",
 		empty: "Nothing recorded yet.",
 		date: "Date",
 		rooms: "Rooms created",
