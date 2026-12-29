@@ -28,7 +28,13 @@ function normalizeRoomId(input: string): string {
 /** 部屋コードの欄には、招待リンクもそのまま貼られる。リンクならコードの部分だけを取り出す */
 function roomIdFromInput(input: string): string {
 	const code = input.match(/\/rooms\/([^/?#\s]+)/)?.[1];
-	return normalizeRoomId(code ?? input);
+	if (!code) return normalizeRoomId(input);
+	try {
+		return normalizeRoomId(decodeURIComponent(code));
+	} catch {
+		// リンクが "%E4%B" のような途中で切れている
+		return normalizeRoomId(code);
+	}
 }
 
 function roomPath(roomId: string): string {
@@ -38,7 +44,8 @@ function roomPath(roomId: string): string {
 interface RoomInfo {
 	roomName: string;
 	exists: boolean;
-	opened: boolean;
+	/** 公開の切り替え中は、部屋の側だけが前の版で、これを返さないことがある */
+	opened?: boolean;
 }
 
 /** 確かめられなかったときは null。部屋がないと言い切れないので、呼び出し側は入室を続ける */
@@ -186,7 +193,7 @@ app.get("/rooms/:id", async (c) => {
 		return c.redirect(new URL(roomPath(roomId), c.env.MOVED_TO).href, 303);
 	}
 	const origin = new URL(c.req.url).origin;
-	if (info && !info.opened) {
+	if (info?.opened === false) {
 		return c.html(
 			renderRoomNotFound(
 				locale,

@@ -270,7 +270,7 @@ const RoomNotFoundPage: FC<{
 }> = ({ locale, roomId, recentRooms }) => {
 	const t = messagesFor(locale);
 	const codeClass = Array.from(roomId).length > 8 ? "long-code" : undefined;
-	// 日本語は文の間を空けない
+	// 日本語は語句の間を空けない
 	const gap = locale === "en" ? " " : "";
 	return (
 		<main class="page page-home">
@@ -290,9 +290,9 @@ const RoomNotFoundPage: FC<{
 					))}
 				</h1>
 				<p class="not-found-note" id="not-found-note">
-					{t.notFound.note.map((sentence) => (
+					{t.notFound.note.map((phrase) => (
 						<>
-							<span>{sentence}</span>
+							<span>{phrase}</span>
 							{gap}
 						</>
 					))}

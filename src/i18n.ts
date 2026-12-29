@@ -54,6 +54,7 @@ export interface Messages {
 		title: string;
 		/** 試したコードを入れた見出し。英語と語順が違うので、コードを含む側に code: true を付けて順に並べる */
 		heading: (roomId: string) => { text: string; code?: true }[];
+		/** 続けて読む説明。狭い画面では、要素の間で折り返す */
 		note: string[];
 		openNew: string;
 		backToTop: string;
@@ -308,7 +309,8 @@ const ja: Messages = {
 			{ text: "部屋が見つかりません" },
 		],
 		note: [
-			"コードが違うか足りないか、もう消えた部屋かもしれません。",
+			"コードが違うか足りないか、",
+			"もう消えた部屋かもしれません。",
 			"直して参加するか、新しく開いてください。",
 		],
 		openNew: "このコードで新しい部屋を開く",
@@ -444,7 +446,8 @@ const en: Messages = {
 			{ text: `“${roomId}”`, code: true },
 		],
 		note: [
-			"The code may be wrong or cut off, or the room may have expired.",
+			"The code may be wrong or cut off,",
+			"or the room may have expired.",
 			"Fix the code to join, or open a new room.",
 		],
 		openNew: "Open a new room with this code",

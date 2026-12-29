@@ -418,6 +418,33 @@ describe("部屋が見つからないとき", () => {
 		expect(res.headers.get("location")).toBe("/rooms/LINK2345");
 	});
 
+	it.each(["見積もり会議23", "X/Y?Z", "50%41"])(
+		"部屋のURLを貼ると、コード %j の部屋へ進む",
+		async (code) => {
+			const opened = await openRoom(code);
+			const path = opened.headers.get("location") ?? "";
+			const res = await join(`https://point-flush.te0.workers.dev${path}`);
+			expect(res.headers.get("location")).toBe(path);
+		},
+	);
+
+	it("壊れたリンクを貼っても、エラーのページにしない", async () => {
+		const res = await join("https://point-flush.te0.workers.dev/rooms/%E4%B");
+		expect(res.headers.get("location")).toBe("/rooms/%25E4%25B");
+	});
+
+	it("公開の切り替え中に、部屋の側だけが前の版でも、知らせを出さない", async () => {
+		const oldInfo = { roomName: "既存", exists: true };
+		const res = await app.request("/rooms/OLDINFO2", {}, {
+			...testEnv,
+			POKER_ROOM: {
+				idFromName: () => "id",
+				get: () => ({ fetch: async () => Response.json(oldInfo) }),
+			},
+		} as unknown as Bindings);
+		expect(res.status).toBe(200);
+	});
+
 	it("部屋の名前ではない文字も、エラーのページにせずに知らせる", async () => {
 		const res = await join("a/b?c");
 		const path = res.headers.get("location") ?? "";

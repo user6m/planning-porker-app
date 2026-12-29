@@ -1266,7 +1266,7 @@ button.secondary {
 	word-break: auto-phrase;
 }
 
-/* 見出しはコードの後ろ、説明は文の切れ目で折る */
+/* 見出しはコードの後ろ、説明は語句の切れ目で折る */
 .not-found h1 span,
 .not-found-note span {
 	display: inline-block;
