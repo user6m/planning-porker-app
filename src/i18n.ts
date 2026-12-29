@@ -49,6 +49,14 @@ export interface Messages {
 		recentHeading: string;
 		recentHint: (days: number) => string;
 	};
+	/** 入れたコードの部屋がないとき。noteCause と noteFix は続けて出す */
+	notFound: {
+		title: string;
+		noteCause: string;
+		noteFix: string;
+		openNew: (roomId: string) => string;
+		backToTop: string;
+	};
 	room: {
 		backToTop: string;
 		/** 伏せたカードの読み上げ */
@@ -292,6 +300,13 @@ const ja: Messages = {
 		recentHeading: "最近開いた部屋",
 		recentHint: (days) => `最後に開いてから${days}日以内の部屋です。`,
 	},
+	notFound: {
+		title: "部屋が見つかりません",
+		noteCause: "コードの打ち間違いか、リンクが途中で切れているかもしれません。",
+		noteFix: "コードを直して参加してください。",
+		openNew: (roomId) => `「${roomId}」で新しい部屋を開く`,
+		backToTop: "みつもりフラッシュのトップへ",
+	},
 	room: {
 		backToTop: "トップへ戻る",
 		hasVoted: "投票済み",
@@ -414,6 +429,13 @@ const en: Messages = {
 		missingFields: "Enter a room name and your display name",
 		recentHeading: "Recent rooms",
 		recentHint: (days) => `Rooms you opened in the last ${days} days.`,
+	},
+	notFound: {
+		title: "Room not found",
+		noteCause: "The code may have a typo, or the link may have been cut off.",
+		noteFix: "Fix the code to join.",
+		openNew: (roomId) => `Open a new room as “${roomId}”`,
+		backToTop: "Point Flush home",
 	},
 	room: {
 		backToTop: "Back to top",

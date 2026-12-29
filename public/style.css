@@ -1203,6 +1203,115 @@ button.secondary {
 	padding-right: 0;
 }
 
+/* 部屋が見つからない画面。誰も座っていないテーブルに、直すコードを1枚のカードとして置く */
+.not-found {
+	padding: 4.2rem 1rem 2.25rem;
+}
+
+.empty-seats {
+	display: flex;
+	justify-content: center;
+	gap: 0.5rem;
+	margin-bottom: 1.1rem;
+}
+
+.empty-seats span {
+	width: 2.4rem;
+	height: 3.3rem;
+	border: 2px dashed var(--table-line);
+	border-radius: 0.4rem;
+}
+
+.not-found h1 {
+	font-size: clamp(1.5rem, 7vw, 2rem);
+	line-height: 1.3;
+}
+
+.not-found-note {
+	max-width: 32rem;
+	margin: 0.4rem auto 1.25rem;
+	line-height: 1.6;
+	text-wrap: balance;
+}
+
+.not-found-note:lang(ja) {
+	word-break: auto-phrase;
+}
+
+/* 広い画面では1文を1行に置く */
+.not-found-note span {
+	display: inline-block;
+}
+
+.not-found form {
+	max-width: 24rem;
+	margin: 0 auto;
+}
+
+.not-found label {
+	gap: 0.55rem;
+	color: var(--on-table);
+	font-weight: 600;
+}
+
+/* 1文字ずつ見比べて直せるよう、等幅で大きく出す */
+.not-found input {
+	padding: 0.65rem 0.7rem;
+	border-color: var(--face);
+	background: var(--face);
+	color: var(--face-fg);
+	box-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
+	font-family: ui-monospace, Menlo, Consolas, monospace;
+	font-size: 1.6rem;
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: 0.08em;
+	text-align: center;
+}
+
+/* 9文字以上のコード。全角16文字が幅320pxの欄に収まる大きさ (16px未満だと iOS が画面を拡大する) */
+.not-found input.long-code {
+	font-size: 1rem;
+	line-height: 2.08;
+	letter-spacing: 0;
+}
+
+.not-found button {
+	min-height: 2.9rem;
+	font-size: 1rem;
+}
+
+.not-found .open-new {
+	margin-top: 1.5rem;
+}
+
+.not-found .open-new button {
+	background: none;
+	border-color: var(--table-line);
+	color: var(--on-table);
+	font-size: 0.9rem;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.not-found-rest {
+	max-width: 36rem;
+	margin: 0 auto;
+	padding: 1.5rem 1rem 0;
+	text-align: center;
+}
+
+.not-found-rest .recent {
+	margin-bottom: 1.25rem;
+	text-align: left;
+}
+
+.not-found-rest > a {
+	display: inline-block;
+	padding: 0.7rem;
+	color: var(--accent);
+}
+
 .app-footer {
 	text-align: center;
 	color: var(--muted);

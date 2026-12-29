@@ -164,6 +164,11 @@ function page(
 /** 名称の由来の「フラッシュ」（同じマークが5枚そろう手）。数字は手札にあるもの */
 const FLUSH_HAND = [1, 2, 3, 5, 8];
 
+/** 部屋コードの欄の上限。招待リンクを貼っても切れない長さにする */
+const ROOM_INPUT_MAX_LENGTH = 300;
+
+const EMPTY_SEATS = [1, 2, 3, 4, 5];
+
 const RecentRooms: FC<{ locale: Locale; rooms: RecentRoom[] }> = ({
 	locale,
 	rooms,
@@ -250,7 +255,7 @@ const HomePage: FC<{
 								type="text"
 								name="roomId"
 								placeholder={t.home.roomCodePlaceholder}
-								maxlength={16}
+								maxlength={ROOM_INPUT_MAX_LENGTH}
 								required
 							/>
 						</label>
@@ -259,6 +264,62 @@ const HomePage: FC<{
 						</button>
 					</form>
 				</section>
+			</div>
+		</main>
+	);
+};
+
+const RoomNotFoundPage: FC<{
+	locale: Locale;
+	roomId: string;
+	recentRooms: RecentRoom[];
+}> = ({ locale, roomId, recentRooms }) => {
+	const t = messagesFor(locale);
+	return (
+		<main class="page page-home">
+			<div class="home-table not-found">
+				<div class="empty-seats" aria-hidden="true">
+					{EMPTY_SEATS.map(() => (
+						<span></span>
+					))}
+				</div>
+				<h1 id="not-found-title">{t.notFound.title}</h1>
+				<p class="not-found-note" id="not-found-note">
+					<span>{t.notFound.noteCause}</span> <span>{t.notFound.noteFix}</span>
+				</p>
+				<form method="get" action="/rooms/join">
+					<label>
+						{t.home.roomCodeLabel}
+						<input
+							type="text"
+							name="roomId"
+							value={roomId}
+							class={Array.from(roomId).length > 8 ? "long-code" : undefined}
+							maxlength={ROOM_INPUT_MAX_LENGTH}
+							required
+							autofocus
+							autocomplete="off"
+							autocapitalize="characters"
+							spellcheck={false}
+							aria-invalid="true"
+							aria-describedby="not-found-title not-found-note"
+						/>
+					</label>
+					<button type="submit">{t.home.joinButton}</button>
+				</form>
+				<form
+					class="open-new"
+					method="post"
+					action={`/rooms/${encodeURIComponent(roomId)}/open`}
+				>
+					<button type="submit">{t.notFound.openNew(roomId)}</button>
+				</form>
+			</div>
+			<div class="not-found-rest">
+				{recentRooms.length > 0 ? (
+					<RecentRooms locale={locale} rooms={recentRooms} />
+				) : null}
+				<a href="/">{t.notFound.backToTop}</a>
 			</div>
 		</main>
 	);
@@ -323,5 +384,28 @@ export function renderRoom(
 		`/rooms/${roomId}`,
 		messagesFor(locale).room.pageTitle(roomId),
 		<RoomPage roomId={roomId} session={session} />,
+	);
+}
+
+export function renderRoomNotFound(
+	locale: Locale,
+	demo: boolean,
+	origin: string,
+	roomId: string,
+	recentRooms: RecentRoom[],
+) {
+	const t = messagesFor(locale);
+	return page(
+		locale,
+		demo,
+		origin,
+		"room",
+		`/rooms/${encodeURIComponent(roomId)}`,
+		`${t.notFound.title} - ${t.appName}`,
+		<RoomNotFoundPage
+			locale={locale}
+			roomId={roomId}
+			recentRooms={recentRooms}
+		/>,
 	);
 }

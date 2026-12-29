@@ -5,7 +5,7 @@ import { persistLocale, resolveLocale, safeReturnPath } from "./locale";
 import { getRecentRooms, rememberRoom } from "./recent-rooms";
 import { generateRoomName } from "./room-name";
 import { getOrCreateSession, persistSession } from "./session";
-import { renderHome, renderRoom } from "./views";
+import { renderHome, renderRoom, renderRoomNotFound } from "./views";
 
 export { PokerRoom } from "./durable-objects/poker-room";
 
@@ -21,7 +21,39 @@ function generateRoomId(length = 8): string {
 }
 
 function normalizeRoomId(input: string): string {
-	return input.trim().toUpperCase().slice(0, 16);
+	// 絵文字の途中で切れた文字列は、URL に入れるときに例外になる
+	return Array.from(input.trim().toUpperCase()).slice(0, 16).join("");
+}
+
+/** 部屋コードの欄には、招待リンクもそのまま貼られる。リンクならコードの部分だけを取り出す */
+function roomIdFromInput(input: string): string {
+	const code = input.match(/\/rooms\/([^/?#\s]+)/)?.[1];
+	return normalizeRoomId(code ?? input);
+}
+
+function roomPath(roomId: string): string {
+	return `/rooms/${encodeURIComponent(roomId)}`;
+}
+
+interface RoomInfo {
+	roomName: string;
+	exists: boolean;
+	opened: boolean;
+}
+
+/** 確かめられなかったときは null。部屋がないと言い切れないので、呼び出し側は入室を続ける */
+async function fetchRoomInfo(
+	env: Bindings,
+	roomId: string,
+): Promise<RoomInfo | null> {
+	try {
+		const stub = env.POKER_ROOM.get(env.POKER_ROOM.idFromName(roomId));
+		const info = await stub.fetch("https://poker-room.internal/info");
+		return info.ok ? await info.json<RoomInfo>() : null;
+	} catch (error) {
+		console.error("部屋の確認に失敗", error);
+		return null;
+	}
 }
 
 const PRODUCTION_HOST = "point-flush.te0.workers.dev";
@@ -109,49 +141,63 @@ app.post("/rooms", async (c) => {
 });
 
 app.get("/rooms/join", async (c) => {
-	const roomId = normalizeRoomId(c.req.query("roomId") ?? "");
+	const roomId = roomIdFromInput(c.req.query("roomId") ?? "");
 	if (!roomId) return c.redirect("/", 303);
 
-	// 前の公開URLで作った部屋のコードも、ここに入力される。黙って空の部屋を開かず、部屋のある前のURLへ送る
+	const path = roomPath(roomId);
+	// 前の公開URLで作った部屋のコードも、ここに入力される。先に前のURLへ送り、そこにも無ければ /rooms/:id へ戻ってくる
 	if (new URL(c.req.url).host === PRODUCTION_HOST) {
-		const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
-		const info = await stub.fetch("https://poker-room.internal/info");
-		const { exists } = await info.json<{ exists: boolean }>();
-		if (!exists) {
-			const path = `/rooms/${encodeURIComponent(roomId)}`;
+		const info = await fetchRoomInfo(c.env, roomId);
+		if (info && !info.exists) {
 			return c.redirect(new URL(path, PREVIOUS_URL).href, 303);
 		}
 	}
-	return c.redirect(`/rooms/${roomId}`, 303);
+	return c.redirect(path, 303);
+});
+
+/** 見つからないと知らせた画面から、同じコードで部屋を開く */
+app.post("/rooms/:id/open", async (c) => {
+	const roomId = normalizeRoomId(c.req.param("id"));
+	const path = roomPath(roomId);
+	if (c.env.MOVED_TO) {
+		return c.redirect(new URL(path, c.env.MOVED_TO).href, 303);
+	}
+	// 知らせを見ている間にほかの人が開いていれば、その部屋の名前のまま入る
+	const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
+	await stub.fetch("https://poker-room.internal/init", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ roomName: generateRoomName(resolveLocale(c)) }),
+	});
+	return c.redirect(path, 303);
 });
 
 app.get("/rooms/:id", async (c) => {
 	const roomId = normalizeRoomId(c.req.param("id"));
 	const locale = resolveLocale(c);
 	const session = await getOrCreateSession(c, locale);
+	const info = await fetchRoomInfo(c.env, roomId);
 
-	const stub = c.env.POKER_ROOM.get(c.env.POKER_ROOM.idFromName(roomId));
-	const info = await stub.fetch("https://poker-room.internal/info");
-	const { roomName, exists } = await info.json<{
-		roomName: string;
-		exists: boolean;
-	}>();
 	// 部屋コードの打ち間違いなどで、いずれ閉じる前のURLに新しい部屋を増やさない
-	if (c.env.MOVED_TO && !exists) {
-		const path = `/rooms/${encodeURIComponent(roomId)}`;
-		return c.redirect(new URL(path, c.env.MOVED_TO).href, 303);
+	if (c.env.MOVED_TO && info && !info.exists) {
+		return c.redirect(new URL(roomPath(roomId), c.env.MOVED_TO).href, 303);
 	}
-	rememberRoom(c, { id: roomId, name: roomName });
+	const origin = new URL(c.req.url).origin;
+	if (info && !info.opened) {
+		return c.html(
+			renderRoomNotFound(
+				locale,
+				isDemo(c.env),
+				origin,
+				roomId,
+				getRecentRooms(c),
+			),
+			404,
+		);
+	}
+	if (info) rememberRoom(c, { id: roomId, name: info.roomName });
 
-	return c.html(
-		renderRoom(
-			locale,
-			isDemo(c.env),
-			new URL(c.req.url).origin,
-			roomId,
-			session,
-		),
-	);
+	return c.html(renderRoom(locale, isDemo(c.env), origin, roomId, session));
 });
 
 app.get("/rooms/:id/ws", async (c) => {

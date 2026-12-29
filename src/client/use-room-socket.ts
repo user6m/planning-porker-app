@@ -78,7 +78,7 @@ export function useRoomSocket(
 		const connect = () => {
 			const protocol = location.protocol === "https:" ? "wss" : "ws";
 			const socket = new WebSocket(
-				`${protocol}://${location.host}/rooms/${roomId}/ws`,
+				`${protocol}://${location.host}/rooms/${encodeURIComponent(roomId)}/ws`,
 			);
 			socketRef.current = socket;
 			let firstState = true;

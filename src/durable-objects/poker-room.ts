@@ -51,6 +51,8 @@ function emptyRoom(): StoredRoom {
  */
 export class PokerRoom extends DurableObject<Bindings> {
 	private room: StoredRoom = emptyRoom();
+	/** 一度でも保存された部屋か。名前がなく、いま誰もいない部屋も、打ち間違いのコードと区別する */
+	private opened = false;
 	private readonly ready: Promise<void>;
 
 	constructor(ctx: DurableObjectState, env: Bindings) {
@@ -58,7 +60,10 @@ export class PokerRoom extends DurableObject<Bindings> {
 		// ハイバネート復帰時（コンストラクタが再実行されるとき）に永続化済みの状態を読み戻す
 		this.ready = ctx.blockConcurrencyWhile(async () => {
 			const stored = await ctx.storage.get<StoredRoom>("room");
-			if (stored) this.room = stored;
+			if (stored) {
+				this.room = stored;
+				this.opened = true;
+			}
 		});
 	}
 
@@ -83,6 +88,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 				exists:
 					this.room.roomName !== "" ||
 					Object.keys(this.room.participants).length > 0,
+				opened: this.opened,
 			});
 		}
 
@@ -287,9 +293,11 @@ export class PokerRoom extends DurableObject<Bindings> {
 		}
 		await this.ctx.storage.deleteAll();
 		this.room = emptyRoom();
+		this.opened = false;
 	}
 
 	private async persist(): Promise<void> {
+		this.opened = true;
 		await this.ctx.storage.put("room", this.room);
 		await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
 	}
