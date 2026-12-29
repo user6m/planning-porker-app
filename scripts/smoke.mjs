@@ -50,6 +50,7 @@ async function waitForVersion() {
 	}
 }
 
+// この部屋名は、利用数に入れない目印を兼ねる (src/usage-stats.ts の CHECK_ROOM_NAME)
 async function createRoom(cookie) {
 	const response = await fetch(new URL("/rooms", base), {
 		method: "POST",

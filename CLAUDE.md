@@ -118,6 +118,7 @@ src/
   bindings.ts                 # Cloudflare Bindingsの型定義
   types.ts                    # 部屋の状態・WebSocketメッセージの型（ブラウザ側とも共有）
   i18n.ts                     # 日本語/英語の文言定義（ブラウザ側とも共有。DOM/Workers に依存しないこと）
+  usage-stats.ts              # 利用数（部屋の作成と公開の、日ごとの合計）。/stats で見る
   vote-stats.ts               # 公開後の投票結果の集計（平均値など。ブラウザ側とも共有）
   views.tsx                   # サーバーサイドで返すHTML（hono/jsx の関数コンポーネント）
   durable-objects/
@@ -156,12 +157,14 @@ test/
   poker-room.test.ts
   saved-room.test.ts
   session.test.ts
+  usage-stats.test.ts
   views.test.ts               # ルート経由でレンダリング結果を検証
   vote-stats.test.ts
 ```
 
 - 部屋の状態（参加者・投票）はDurable Objectの `ctx.storage` に永続化される。メモリ上にしか保持しないとハイバネート時に消える。
 - 部屋は最後の更新から30日（`ROOM_TTL_MS`）で alarm により `ctx.storage` ごと削除される。`persist()` のたびに alarm を延ばしているので、状態を書き戻す処理は必ず `persist()` を通す。
+- 利用数の合計は、`PokerRoom` の `usage-stats` という名前の1インスタンスに置く（理由は `src/usage-stats.ts`）。数えるのは日ごとの合計だけで、名前や部屋コードは渡さない。項目を増やすときはオーナーの了解を取る。
 - WebSocket通信はHibernation API（`acceptWebSocket` / `webSocketMessage` / `webSocketClose`）を使う。誰も通信していない間はDOをスリープさせる前提の実装なので、状態はメッセージ処理のたびに `ctx.storage` へ書き戻す必要がある。
 - ユーザー識別はCookie（`pp_session`）のみで、ログイン機能やDBは存在しない。
 - Durable Object は部屋ごとの状態をインスタンス変数に持つが、初期値にモジュールスコープのオブジェクトを
