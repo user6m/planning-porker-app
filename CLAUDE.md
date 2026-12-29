@@ -164,7 +164,7 @@ test/
 
 - 部屋の状態（参加者・投票）はDurable Objectの `ctx.storage` に永続化される。メモリ上にしか保持しないとハイバネート時に消える。
 - 部屋は最後の更新から30日（`ROOM_TTL_MS`）で alarm により `ctx.storage` ごと削除される。`persist()` のたびに alarm を延ばしているので、状態を書き戻す処理は必ず `persist()` を通す。
-- 利用数の合計は、`PokerRoom` の `usage-stats` という名前の1インスタンスに置く（理由は `src/usage-stats.ts`）。数えるのは日ごとの合計だけで、名前や部屋コードは渡さない。項目を増やすときはオーナーの了解を取る。
+- 利用数の合計は、`PokerRoom` の `usage-stats` という名前の1インスタンスに置く（理由は `src/usage-stats.ts`）。数えるのは日ごとの合計だけで、名前や部屋コードは記録しない。部屋ではないので `persist()` は通さず、期限も別にする（`USAGE_TTL_MS`）。項目を増やすときはオーナーの了解を取る。
 - WebSocket通信はHibernation API（`acceptWebSocket` / `webSocketMessage` / `webSocketClose`）を使う。誰も通信していない間はDOをスリープさせる前提の実装なので、状態はメッセージ処理のたびに `ctx.storage` へ書き戻す必要がある。
 - ユーザー識別はCookie（`pp_session`）のみで、ログイン機能やDBは存在しない。
 - Durable Object は部屋ごとの状態をインスタンス変数に持つが、初期値にモジュールスコープのオブジェクトを
