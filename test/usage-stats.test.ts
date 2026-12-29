@@ -175,7 +175,7 @@ describe("日付", () => {
 
 describe("GET /stats", () => {
 	it.each([
-		["ja", "作られた部屋"],
+		["ja", "部屋の作成"],
 		["en", "Rooms created"],
 	])("日ごとの表を出し、検索結果に載せない (%s)", async (lang, label) => {
 		await countUsage(testEnv, "rooms", "見積もり会");
