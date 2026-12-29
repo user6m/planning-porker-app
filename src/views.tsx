@@ -164,11 +164,6 @@ function page(
 /** 名称の由来の「フラッシュ」（同じマークが5枚そろう手）。数字は手札にあるもの */
 const FLUSH_HAND = [1, 2, 3, 5, 8];
 
-/** 部屋コードの欄の上限。招待リンクを貼っても切れない長さにする */
-const ROOM_INPUT_MAX_LENGTH = 300;
-
-const EMPTY_SEATS = [1, 2, 3, 4, 5];
-
 const RecentRooms: FC<{ locale: Locale; rooms: RecentRoom[] }> = ({
 	locale,
 	rooms,
@@ -255,7 +250,6 @@ const HomePage: FC<{
 								type="text"
 								name="roomId"
 								placeholder={t.home.roomCodePlaceholder}
-								maxlength={ROOM_INPUT_MAX_LENGTH}
 								required
 							/>
 						</label>
@@ -275,17 +269,33 @@ const RoomNotFoundPage: FC<{
 	recentRooms: RecentRoom[];
 }> = ({ locale, roomId, recentRooms }) => {
 	const t = messagesFor(locale);
+	const codeClass = Array.from(roomId).length > 8 ? "long-code" : undefined;
+	// 日本語は文の間を空けない
+	const gap = locale === "en" ? " " : "";
 	return (
 		<main class="page page-home">
 			<div class="home-table not-found">
+				<p class="not-found-app">{t.appName}</p>
 				<div class="empty-seats" aria-hidden="true">
-					{EMPTY_SEATS.map(() => (
-						<span></span>
-					))}
+					<span></span>
+					<span></span>
+					<span></span>
 				</div>
-				<h1 id="not-found-title">{t.notFound.title}</h1>
+				<h1 id="not-found-title">
+					{t.notFound.heading(roomId).map(({ text, code }) => (
+						<>
+							<span class={code && codeClass}>{text}</span>
+							{gap}
+						</>
+					))}
+				</h1>
 				<p class="not-found-note" id="not-found-note">
-					<span>{t.notFound.noteCause}</span> <span>{t.notFound.noteFix}</span>
+					{t.notFound.note.map((sentence) => (
+						<>
+							<span>{sentence}</span>
+							{gap}
+						</>
+					))}
 				</p>
 				<form method="get" action="/rooms/join">
 					<label>
@@ -294,8 +304,7 @@ const RoomNotFoundPage: FC<{
 							type="text"
 							name="roomId"
 							value={roomId}
-							class={Array.from(roomId).length > 8 ? "long-code" : undefined}
-							maxlength={ROOM_INPUT_MAX_LENGTH}
+							class={codeClass}
 							required
 							autofocus
 							autocomplete="off"
@@ -306,13 +315,15 @@ const RoomNotFoundPage: FC<{
 						/>
 					</label>
 					<button type="submit">{t.home.joinButton}</button>
-				</form>
-				<form
-					class="open-new"
-					method="post"
-					action={`/rooms/${encodeURIComponent(roomId)}/open`}
-				>
-					<button type="submit">{t.notFound.openNew(roomId)}</button>
+					{/* 同じ form に置き、直した後のコードで開けるようにする。Enter では先にある「参加する」が動く */}
+					<button
+						type="submit"
+						class="open-new"
+						formmethod="post"
+						formaction="/rooms/open"
+					>
+						{t.notFound.openNew}
+					</button>
 				</form>
 			</div>
 			<div class="not-found-rest">

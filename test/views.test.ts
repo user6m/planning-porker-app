@@ -15,7 +15,11 @@ function recentCookie(
 
 /** 決まったコードの部屋を用意する */
 function openRoom(id: string, bindings = testEnv) {
-	return app.request(`/rooms/${id}/open`, { method: "POST" }, bindings);
+	return app.request(
+		"/rooms/open",
+		{ method: "POST", body: new URLSearchParams({ roomId: id }) },
+		bindings,
+	);
 }
 
 describe("GET /", () => {
@@ -328,7 +332,7 @@ describe("部屋が見つからないとき", () => {
 
 	it.each([
 		["ja", "部屋が見つかりません"],
-		["en", "Room not found"],
+		["en", "No room found for"],
 	])("入らずに知らせ、入れたコードを欄に残す (%s)", async (lang, text) => {
 		const res = await app.request(
 			"/rooms/zzzz9999",
@@ -343,9 +347,10 @@ describe("部屋が見つからないとき", () => {
 		expect(input).toContain('value="ZZZZ9999"');
 		expect(input).toContain("autofocus");
 		const describedBy = input.match(/aria-describedby="([^" ]+)/)?.[1];
-		const notice = body.split(`id="${describedBy}"`)[1]?.split("</")[0];
+		const notice = body.split(`id="${describedBy}"`)[1]?.split("</h1>")[0];
 		expect(notice).toContain(text);
-		expect(body).toContain('action="/rooms/ZZZZ9999/open"');
+		expect(notice).toContain("ZZZZ9999");
+		expect(body).toContain('formaction="/rooms/open"');
 	});
 
 	it("同じコードで新しい部屋を開け、その後は知らせを出さない", async () => {
@@ -354,6 +359,18 @@ describe("部屋が見つからないとき", () => {
 		expect(opened.headers.get("location")).toBe("/rooms/OPEN2345");
 		const room = await app.request("/rooms/OPEN2345", {}, testEnv);
 		expect(room.status).toBe(200);
+	});
+
+	it("先にほかの人が開いていれば、その部屋の名前を変えずに入る", async () => {
+		const stub = env.POKER_ROOM.get(env.POKER_ROOM.idFromName("SHARED23"));
+		await stub.fetch("https://x/init", {
+			method: "POST",
+			body: JSON.stringify({ roomName: "先に開いた部屋" }),
+		});
+		const opened = await openRoom("shared23");
+		expect(opened.headers.get("location")).toBe("/rooms/SHARED23");
+		const info = await stub.fetch("https://x/info");
+		expect(await info.json()).toMatchObject({ roomName: "先に開いた部屋" });
 	});
 
 	it("名前がなく、誰もいなくなった部屋にも入れる", async () => {
@@ -407,7 +424,7 @@ describe("部屋が見つからないとき", () => {
 		expect(path).toBe("/rooms/A%2FB%3FC");
 		const page = await app.request(path, {}, testEnv);
 		expect(page.status).toBe(404);
-		expect(await page.text()).toContain('action="/rooms/A%2FB%3FC/open"');
+		expect(await page.text()).toContain('value="A/B?C"');
 	});
 
 	it("長い絵文字の並びも、途中で切ってエラーにしない", async () => {

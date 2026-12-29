@@ -155,9 +155,12 @@ app.get("/rooms/join", async (c) => {
 	return c.redirect(path, 303);
 });
 
-/** 見つからないと知らせた画面から、同じコードで部屋を開く */
-app.post("/rooms/:id/open", async (c) => {
-	const roomId = normalizeRoomId(c.req.param("id"));
+/** 見つからないと知らせた画面から、欄にあるコードで部屋を開く */
+app.post("/rooms/open", async (c) => {
+	const body = await c.req.parseBody();
+	const roomId = roomIdFromInput(String(body.roomId ?? ""));
+	if (!roomId) return c.redirect("/", 303);
+
 	const path = roomPath(roomId);
 	if (c.env.MOVED_TO) {
 		return c.redirect(new URL(path, c.env.MOVED_TO).href, 303);

@@ -49,12 +49,13 @@ export interface Messages {
 		recentHeading: string;
 		recentHint: (days: number) => string;
 	};
-	/** 入れたコードの部屋がないとき。noteCause と noteFix は続けて出す */
+	/** 入れたコードの部屋がないとき */
 	notFound: {
 		title: string;
-		noteCause: string;
-		noteFix: string;
-		openNew: (roomId: string) => string;
+		/** 試したコードを入れた見出し。英語と語順が違うので、コードを含む側に code: true を付けて順に並べる */
+		heading: (roomId: string) => { text: string; code?: true }[];
+		note: string[];
+		openNew: string;
 		backToTop: string;
 	};
 	room: {
@@ -302,10 +303,16 @@ const ja: Messages = {
 	},
 	notFound: {
 		title: "部屋が見つかりません",
-		noteCause: "コードの打ち間違いか、リンクが途中で切れているかもしれません。",
-		noteFix: "コードを直して参加してください。",
-		openNew: (roomId) => `「${roomId}」で新しい部屋を開く`,
-		backToTop: "みつもりフラッシュのトップへ",
+		heading: (roomId) => [
+			{ text: `「${roomId}」の`, code: true },
+			{ text: "部屋が見つかりません" },
+		],
+		note: [
+			"コードが違うか足りないか、もう消えた部屋かもしれません。",
+			"直して参加するか、新しく開いてください。",
+		],
+		openNew: "このコードで新しい部屋を開く",
+		backToTop: "トップページへ",
 	},
 	room: {
 		backToTop: "トップへ戻る",
@@ -432,10 +439,16 @@ const en: Messages = {
 	},
 	notFound: {
 		title: "Room not found",
-		noteCause: "The code may have a typo, or the link may have been cut off.",
-		noteFix: "Fix the code to join.",
-		openNew: (roomId) => `Open a new room as “${roomId}”`,
-		backToTop: "Point Flush home",
+		heading: (roomId) => [
+			{ text: "No room found for" },
+			{ text: `“${roomId}”`, code: true },
+		],
+		note: [
+			"The code may be wrong or cut off, or the room may have expired.",
+			"Fix the code to join, or open a new room.",
+		],
+		openNew: "Open a new room with this code",
+		backToTop: "Go to the home page",
 	},
 	room: {
 		backToTop: "Back to top",
