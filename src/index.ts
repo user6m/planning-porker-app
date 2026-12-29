@@ -5,7 +5,8 @@ import { persistLocale, resolveLocale, safeReturnPath } from "./locale";
 import { getRecentRooms, rememberRoom } from "./recent-rooms";
 import { generateRoomName } from "./room-name";
 import { getOrCreateSession, persistSession } from "./session";
-import { renderHome, renderRoom } from "./views";
+import { readUsage } from "./usage-stats";
+import { renderHome, renderRoom, renderStats } from "./views";
 
 export { PokerRoom } from "./durable-objects/poker-room";
 
@@ -34,11 +35,12 @@ function isDemo(env: Bindings): boolean {
 	return env.APP_ENV === "demo";
 }
 
-// デモ環境は承認前のコードが動くので、部屋は招待された人だけのものなので、検索結果に載せない
+// デモ環境は承認前のコードが動くので、部屋は招待された人だけのものなので、検索結果に載せない。
+// 利用数は運営のためのもので、アプリを探している人の役に立たない
 app.use(async (c, next) => {
 	await next();
-	const isRoom = c.req.path.startsWith("/rooms/");
-	if ((isDemo(c.env) || isRoom) && c.res.status !== 101) {
+	const isHidden = c.req.path.startsWith("/rooms/") || c.req.path === "/stats";
+	if ((isDemo(c.env) || isHidden) && c.res.status !== 101) {
 		c.res.headers.set("X-Robots-Tag", "noindex");
 	}
 });
@@ -106,6 +108,19 @@ app.post("/rooms", async (c) => {
 	});
 
 	return c.redirect(`/rooms/${roomId}`, 303);
+});
+
+// 日ごとの利用数。合計だけなので認証は付けず、アプリのどこからもリンクしない
+app.get("/stats", async (c) => {
+	const locale = resolveLocale(c);
+	return c.html(
+		renderStats(
+			locale,
+			isDemo(c.env),
+			new URL(c.req.url).origin,
+			await readUsage(c.env),
+		),
+	);
 });
 
 app.get("/rooms/join", async (c) => {

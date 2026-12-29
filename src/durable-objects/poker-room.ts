@@ -8,6 +8,13 @@ import {
 	type RoomState,
 	type ServerMessage,
 } from "../types";
+import {
+	countUsage,
+	type DailyUsage,
+	oldestKeptDate,
+	type UsageKind,
+	usageDate,
+} from "../usage-stats";
 
 interface StoredRoom {
 	roomName: string;
@@ -27,6 +34,10 @@ interface StoredRoom {
 
 /** 最後に更新されてからこの期間が過ぎた部屋は削除する (トップページの「最近開いた部屋」の14日より長くとる) */
 export const ROOM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+const USAGE_PREFIX = "usage:";
+/** 数えるのをやめた後も残り続けないように、最後に数えてからこの期間で合計をすべて消す (13か月より少し長い) */
+const USAGE_TTL_MS = 400 * 24 * 60 * 60 * 1000;
 
 /** 入室と退室を繰り返されても保存量が増え続けないよう、抜けた人の id はこの件数までにする */
 export const MAX_LEFT_VOTERS = 100;
@@ -73,6 +84,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 			if (!this.room.roomName && body.roomName) {
 				this.room.roomName = body.roomName.slice(0, 100);
 				await this.persist();
+				this.ctx.waitUntil(countUsage(this.env, "rooms", this.room.roomName));
 			}
 			return Response.json({ roomName: this.room.roomName });
 		}
@@ -169,7 +181,10 @@ export class PokerRoom extends DurableObject<Bindings> {
 			}
 			case "reveal": {
 				// 2人が同時に押すこともある。数え直すと、公開した瞬間の記録が変わる
-				if (!this.room.revealed) this.recordReveal();
+				if (!this.room.revealed) {
+					this.recordReveal();
+					this.countReveal();
+				}
 				this.room.revealed = true;
 				this.room.timer = null;
 				break;
@@ -267,6 +282,46 @@ export class PokerRoom extends DurableObject<Bindings> {
 			(id) => !this.room.participants[id],
 		).length;
 		this.room.leftVoterIds = [];
+	}
+
+	/** 1人での試し使いは数えない */
+	private countReveal(): void {
+		const voters = Object.values(this.room.participants).filter(
+			(p) => !p.isSpectator && p.vote !== null,
+		);
+		if (voters.length < 2) return;
+		this.ctx.waitUntil(countUsage(this.env, "reveals", this.room.roomName));
+	}
+
+	/** 利用数の合計を置くインスタンスだけで呼ぶ (src/usage-stats.ts)。部屋では使わない */
+	async addUsage(kind: UsageKind): Promise<void> {
+		const now = Date.now();
+		const key = USAGE_PREFIX + usageDate(now);
+		const day = (await this.ctx.storage.get<DailyUsage>(key)) ?? {
+			date: usageDate(now),
+			rooms: 0,
+			reveals: 0,
+		};
+		day[kind] += 1;
+		await this.ctx.storage.put(key, day);
+		await this.ctx.storage.setAlarm(now + USAGE_TTL_MS);
+		await this.deleteOldUsage(now);
+	}
+
+	async listUsage(): Promise<DailyUsage[]> {
+		await this.deleteOldUsage(Date.now());
+		const days = await this.ctx.storage.list<DailyUsage>({
+			prefix: USAGE_PREFIX,
+		});
+		return [...days.values()];
+	}
+
+	private async deleteOldUsage(now: number): Promise<void> {
+		const old = await this.ctx.storage.list({
+			prefix: USAGE_PREFIX,
+			end: USAGE_PREFIX + oldestKeptDate(now),
+		});
+		for (const key of old.keys()) await this.ctx.storage.delete(key);
 	}
 
 	/** 抜けた人の記録は、その回の間だけ残す。リセットしたときと、誰もいなくなったときに消す */

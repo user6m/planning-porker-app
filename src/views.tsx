@@ -17,6 +17,7 @@ import {
 } from "./i18n";
 import { RECENT_ROOM_DAYS, type RecentRoom } from "./recent-rooms";
 import type { UserSession } from "./session";
+import type { DailyUsage } from "./usage-stats";
 
 const PRODUCTION_URL = "https://point-flush.te0.workers.dev/";
 
@@ -282,6 +283,41 @@ const RoomPage: FC<{ roomId: string; session: UserSession }> = ({
 	</>
 );
 
+const StatsPage: FC<{ locale: Locale; days: DailyUsage[] }> = ({
+	locale,
+	days,
+}) => {
+	const t = messagesFor(locale).stats;
+	return (
+		<main class="page page-stats">
+			<h1>{t.heading}</h1>
+			<p class="hint">{t.about}</p>
+			{days.length === 0 ? (
+				<p>{t.empty}</p>
+			) : (
+				<table class="stats-table">
+					<thead>
+						<tr>
+							<th scope="col">{t.date}</th>
+							<th scope="col">{t.rooms}</th>
+							<th scope="col">{t.reveals}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{days.map(({ date, rooms, reveals }) => (
+							<tr>
+								<th scope="row">{date}</th>
+								<td>{rooms}</td>
+								<td>{reveals}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</main>
+	);
+};
+
 export function renderHome(
 	locale: Locale,
 	demo: boolean,
@@ -323,5 +359,23 @@ export function renderRoom(
 		`/rooms/${roomId}`,
 		messagesFor(locale).room.pageTitle(roomId),
 		<RoomPage roomId={roomId} session={session} />,
+	);
+}
+
+export function renderStats(
+	locale: Locale,
+	demo: boolean,
+	origin: string,
+	days: DailyUsage[],
+) {
+	const t = messagesFor(locale);
+	return page(
+		locale,
+		demo,
+		origin,
+		"home",
+		"/stats",
+		`${t.stats.heading} | ${t.appName}`,
+		<StatsPage locale={locale} days={days} />,
 	);
 }
