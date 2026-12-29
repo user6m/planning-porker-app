@@ -115,10 +115,10 @@ src/
   session.ts                  # 署名付きCookieによるユーザーセッション（DBなし）
   locale.ts                   # リクエストからの表示言語判定・Cookieへの保存（Worker側）
   recent-rooms.ts             # 最近開いた部屋の履歴（pp_recent Cookie、トップページに表示）
+  usage-stats.ts              # 利用数（部屋の作成と公開の、日ごとの合計）。/stats で見る
   bindings.ts                 # Cloudflare Bindingsの型定義
   types.ts                    # 部屋の状態・WebSocketメッセージの型（ブラウザ側とも共有）
   i18n.ts                     # 日本語/英語の文言定義（ブラウザ側とも共有。DOM/Workers に依存しないこと）
-  usage-stats.ts              # 利用数（部屋の作成と公開の、日ごとの合計）。/stats で見る
   vote-stats.ts               # 公開後の投票結果の集計（平均値など。ブラウザ側とも共有）
   views.tsx                   # サーバーサイドで返すHTML（hono/jsx の関数コンポーネント）
   durable-objects/
@@ -155,9 +155,9 @@ test/
   display-name.test.ts
   my-vote.test.ts
   poker-room.test.ts
+  usage-stats.test.ts
   saved-room.test.ts
   session.test.ts
-  usage-stats.test.ts
   views.test.ts               # ルート経由でレンダリング結果を検証
   vote-stats.test.ts
 ```
