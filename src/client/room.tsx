@@ -162,6 +162,18 @@ function statusText(status: ConnectionStatus): string {
 	return t.room.error(t.errors[status.error]);
 }
 
+/** 名前は打つたびに送っているので、Enter では入力を終えた合図としてメニューを閉じるだけにする */
+function closeMenuOnEnter(event: KeyboardEvent) {
+	// 日本語の変換を確定する Enter では閉じない。Safari は isComposing が先に false になるので keyCode も見る
+	if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) {
+		return;
+	}
+	const menu = (event.target as HTMLElement).closest("details");
+	if (!menu) return;
+	menu.open = false;
+	menu.querySelector("summary")?.focus();
+}
+
 const RoomBar: FC<{
 	roomId: string;
 	roomName: string;
@@ -231,6 +243,8 @@ const RoomBar: FC<{
 								onInput={(e) =>
 									onNameInput((e.target as HTMLInputElement).value)
 								}
+								onFocus={(e) => (e.target as HTMLInputElement).select()}
+								onKeyDown={closeMenuOnEnter}
 							/>
 						</label>
 						<label class="spectator-toggle">
