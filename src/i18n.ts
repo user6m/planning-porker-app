@@ -372,9 +372,9 @@ const ja: Messages = {
 		firstTime: {
 			summary: "はじめての方へ",
 			points: [
-				"前に見積もった作業と比べ、手間がかかりそうなほど大きい数字を選びます。",
-				"分からないときの「?」と、休憩したいときの「☕」は、平均に入りません。",
-				"見るだけの方は、画面の上の自分の名前を押して、「観戦のみ」を選んでください。",
+				"前に見積もった作業より大変そうなら、大きい数字を選びます。",
+				"分からないときの「?」と休憩の「☕」は、平均に入りません。",
+				"見るだけなら、上の自分の名前を押して「観戦のみ」を選びます。",
 			],
 		},
 		hand: {
@@ -521,7 +521,7 @@ const en: Messages = {
 		firstTime: {
 			summary: "New here?",
 			points: [
-				"Compare it with work you've already estimated: the more effort, the bigger the number.",
+				"A bigger number means more work than tasks you've estimated before.",
 				"“?” (not sure) and “☕” (need a break) don't count toward the average.",
 				"To just watch, press your name at the top and check “Spectator only”.",
 			],
