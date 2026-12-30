@@ -142,6 +142,15 @@ export interface Messages {
 		reconnecting: string;
 		error: (message: string) => string;
 	};
+	/** 日ごとの利用数のページ (/stats) */
+	stats: {
+		heading: string;
+		about: string;
+		empty: string;
+		date: string;
+		rooms: string;
+		reveals: string;
+	};
 	/** Durable Object から届くエラーコードの文言 */
 	errors: Record<ErrorCode, string>;
 	/** セッション作成時に割り当てる既定の表示名。n は 0 以上 GUEST_NAME_COUNT 未満 */
@@ -387,6 +396,15 @@ const ja: Messages = {
 		reconnecting: "切断されました。再接続しています…",
 		error: (message) => `エラー: ${message}`,
 	},
+	stats: {
+		heading: "利用数",
+		about:
+			"日ごとの合計です。日付は日本時間で、13か月分を残します。公開は、2人以上が投票した回だけを数えます。この集計に、名前や部屋の情報は含みません。",
+		empty: "まだ記録がありません。",
+		date: "日付",
+		rooms: "部屋の作成",
+		reveals: "公開",
+	},
 	errors: {
 		invalid_message: "メッセージの形式が不正です",
 		vote_after_reveal: "公開後は投票し直せません。リセットしてください",
@@ -516,6 +534,15 @@ const en: Messages = {
 		connected: "Connected",
 		reconnecting: "Disconnected. Reconnecting…",
 		error: (message) => `Error: ${message}`,
+	},
+	stats: {
+		heading: "Usage",
+		about:
+			"Daily totals, by date in Japan time, kept for 13 months. Reveals are counted only when two or more people voted. These totals contain no names or room details.",
+		empty: "Nothing recorded yet.",
+		date: "Date",
+		rooms: "Rooms created",
+		reveals: "Reveals",
 	},
 	errors: {
 		invalid_message: "Invalid message format",

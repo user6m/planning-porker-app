@@ -122,6 +122,33 @@ h1 {
 	word-break: auto-phrase;
 }
 
+/* 右上のメニュー (.corner-controls) と見出しが重ならないよう、上を空ける */
+.page-stats {
+	max-width: 36rem;
+	padding: 4.2rem 1.25rem 2rem;
+}
+
+.stats-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.stats-table :is(th, td) {
+	padding: 0.5rem;
+	border-bottom: 1px solid var(--border);
+	text-align: right;
+}
+
+.stats-table th:first-child {
+	text-align: left;
+	white-space: nowrap;
+}
+
+.stats-table tbody th {
+	font-weight: normal;
+}
+
 .home-body {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
