@@ -1,15 +1,12 @@
 /**
- * 公開結果のまとめ。一致したか割れたかを言葉で伝え、割れたら理由を聞く相手 (両端の人) を示す。
+ * 公開結果のまとめ。一致したか割れたかを言葉で伝え、理由を聞く相手 (割れたら両端の人、「?」の人) を示す。
  * 全員分の一覧は Table に任せる。
  */
-import type { FC } from "hono/jsx/dom";
+import { type FC, Fragment } from "hono/jsx/dom";
 import type { CardValue, RoomState } from "../types";
-import {
-	formatAverage,
-	type VoteOutcome,
-	type VoteResult,
-} from "../vote-stats";
+import { formatAverage, type VoteResult } from "../vote-stats";
 import { t } from "./locale";
+import { verdictText } from "./verdict-text";
 
 type Participant = RoomState["participants"][number];
 
@@ -41,7 +38,7 @@ const Summary: FC<{
 	const text = t.room.result;
 	const { outcome, average } = result;
 	const unanimous = outcome.kind === "unanimous";
-	const [verdict, hint] = verdictText(outcome);
+	const { verdict, hints } = verdictText(result, text);
 	const namesOf = (value: CardValue) =>
 		participants
 			.filter((p) => !p.isSpectator && p.vote === value)
@@ -73,21 +70,42 @@ const Summary: FC<{
 						{text.leftBeforeReveal(result.leftBeforeReveal)}{" "}
 					</span>
 				)}
-				{hint && <span class="summary-hint">{hint}</span>}
+				{hints.length > 0 && (
+					<span class="summary-hint">
+						{result.askUnsure
+							? hints.map((hint) => (
+									<Fragment key={hint}>
+										<span class="hint-part">{hint}</span>{" "}
+									</Fragment>
+								))
+							: hints}
+					</span>
+				)}
 			</div>
 			{/* 画面では並べたカードで分かるので、読み上げにだけ使う */}
-			{outcome.kind === "split" && (
+			{(outcome.kind === "split" || result.askUnsure) && (
 				<ul class="visually-hidden">
-					<End
-						label={text.lowest}
-						value={outcome.min}
-						people={namesOf(outcome.min)}
-					/>
-					<End
-						label={text.highest}
-						value={outcome.max}
-						people={namesOf(outcome.max)}
-					/>
+					{outcome.kind === "split" && (
+						<>
+							<VotersOf
+								label={text.lowest}
+								value={outcome.min}
+								people={namesOf(outcome.min)}
+							/>
+							<VotersOf
+								label={text.highest}
+								value={outcome.max}
+								people={namesOf(outcome.max)}
+							/>
+						</>
+					)}
+					{result.askUnsure && (
+						<VotersOf
+							label={t.room.hand.cardNotes["?"]}
+							value="?"
+							people={namesOf("?")}
+						/>
+					)}
 				</ul>
 			)}
 			<Counts result={result} />
@@ -95,32 +113,8 @@ const Summary: FC<{
 	);
 };
 
-function verdictText(outcome: VoteOutcome): [verdict: string, hint?: string] {
-	const text = t.room.result;
-	switch (outcome.kind) {
-		case "noVoters":
-			return [text.noVoters, text.noVotersHint];
-		case "oneVoter":
-			return [text.oneVoter, text.oneVoterHint];
-		case "noNumbers":
-			return [text.noNumbers];
-		case "oneNumber":
-			return [text.oneNumber(outcome.value)];
-		case "split":
-			return outcome.neighbors
-				? [text.splitNeighbors, text.splitNeighborsHint]
-				: [text.split, text.splitHint];
-		case "unanimous":
-			return [text.unanimous];
-		case "sameNumbers":
-			return [text.sameNumbers(outcome.value)];
-		case "sameNumbersLeft":
-			return [text.sameNumbersLeft(outcome.value)];
-	}
-}
-
-const End: FC<{
-	label: string;
+const VotersOf: FC<{
+	label?: string;
 	value: CardValue;
 	people: { id: string; name: string }[];
 }> = ({ label, value, people }) => (
@@ -142,7 +136,9 @@ const Counts: FC<{ result: VoteResult }> = ({ result }) => {
 	// 並べたカードを見れば分かる数は、読み上げにだけ使う
 	const onTable: string[] = [];
 	if (result.notVoted > 0) onTable.push(text.notVoted(result.notVoted));
-	if (result.unsure > 0) onTable.push(text.picked("?", result.unsure));
+	// 案内を出す回は、名前の一覧で伝わる
+	if (result.unsure > 0 && !result.askUnsure)
+		onTable.push(text.picked("?", result.unsure));
 	if (result.coffee > 0) onTable.push(text.picked("☕", result.coffee));
 	const items: string[] = [];
 	if (result.spectatorVotes > 0) {

@@ -104,6 +104,7 @@ export const RoomApp: FC<{
 			<Table
 				state={state}
 				outcome={result?.outcome ?? null}
+				askUnsure={Boolean(result?.askUnsure)}
 				userId={userId}
 				summary={
 					<VoteResultSummary

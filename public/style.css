@@ -620,6 +620,13 @@ button.secondary {
 	text-wrap: balance;
 }
 
+/* 文の途中ではなく、案内の切れ目で折り返す */
+.hint-part {
+	display: inline-block;
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
 .summary-counts {
 	display: flex;
 	flex-wrap: wrap;
@@ -787,12 +794,21 @@ button.secondary {
 	border-color: var(--gold);
 }
 
+/* 両端と見分けられるよう、線の形と札の塗りを変える。破線は空席と退出に使っている */
+.vote-group.unsure {
+	/* 枠が太い分を引いて、中身の位置をほかの束とそろえる */
+	padding: calc(0.4rem - 2px) calc(0.7rem - 2px) calc(0.4rem - 2px)
+		calc(0.4rem - 2px);
+	border: 4px double var(--gold);
+}
+
 .group-people {
 	flex: 1;
 	min-width: 0;
 }
 
-.end-label {
+.end-label,
+.unsure-label {
 	display: inline-block;
 	margin-bottom: 0.15rem;
 	padding: 0 0.45rem;
@@ -801,6 +817,14 @@ button.secondary {
 	color: var(--gold-fg);
 	font-size: 0.75rem;
 	font-weight: 700;
+}
+
+/* border だと札が高くなり、横に並ぶ両端の名前とずれる */
+.unsure-label {
+	background: none;
+	outline: 1px solid var(--gold);
+	outline-offset: -1px;
+	color: var(--gold);
 }
 
 .group-names {
@@ -1380,13 +1404,15 @@ button.secondary {
 		margin-bottom: 0.5rem;
 	}
 
-	/* 票が抜けた知らせの分だけ詰める。幅375pxで4種類に割れても、最大のカードが手札の裏に隠れない */
-	.table:has(.left-votes) {
+	/* 票が抜けた知らせと、「?」の人への案内の分だけ詰める。幅375pxで4種類に割れても、最大のカードが手札の裏に隠れない */
+	.table:has(.left-votes),
+	.table:has(.vote-group.unsure) {
 		gap: 0.75rem;
 		padding-top: 0.75rem;
 	}
 
-	.table:has(.left-votes) .vote-groups {
+	.table:has(.left-votes) .vote-groups,
+	.table:has(.vote-group.unsure) .vote-groups {
 		gap: 0.35rem;
 	}
 }
@@ -1451,6 +1477,10 @@ button.secondary {
 		flex-direction: column;
 		padding: 0.8rem;
 		text-align: center;
+	}
+
+	.vote-group.unsure {
+		padding: calc(0.8rem - 2px);
 	}
 
 	.vote-group .vote-slot {

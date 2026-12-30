@@ -96,6 +96,10 @@ export interface Messages {
 			splitHint: string;
 			splitNeighbors: string;
 			splitNeighborsHint: string;
+			/** 「?」の人がいるときの案内。also は両端への案内に続けるとき、everyone は全員が「?」のとき */
+			unsureHint: (count: number) => string;
+			alsoUnsureHint: (count: number) => string;
+			everyoneUnsureHint: string;
 			/** 全員一致のときに出す、同じ数字がそろったポーカーの役の名前。count は2以上 */
 			handRank: (count: number) => string;
 			unanimous: string;
@@ -272,6 +276,9 @@ function zooWords(n: number, locale: Locale): [mood: string, place: string] {
 	];
 }
 
+/** 1人だと、数を出すと名指しに見える */
+const unsurePeople = (count: number) => (count === 1 ? "人" : `${count}人`);
+
 const ja: Messages = {
 	langName: "日本語",
 	htmlLang: "ja",
@@ -339,6 +346,11 @@ const ja: Messages = {
 			splitHint: "両端の理由を聞いてみましょう。",
 			splitNeighbors: "隣り合うカードで割れました",
 			splitNeighborsHint: "それぞれの理由を聞いてみましょう。",
+			unsureHint: (count) =>
+				`「?」の${unsurePeople(count)}に、わからない点を聞きましょう。`,
+			alsoUnsureHint: (count) =>
+				`「?」の${unsurePeople(count)}には、わからない点を。`,
+			everyoneUnsureHint: "わからない点を出し合ってみましょう。",
 			handRank: (count) =>
 				["ワンペア！", "スリーカード！", "フォーカード！"][count - 2] ??
 				"ファイブカード！",
@@ -471,6 +483,11 @@ const en: Messages = {
 			splitHint: "Ask both ends for their reasons.",
 			splitNeighbors: "Split between neighboring cards",
 			splitNeighborsHint: "Ask each side for its reasons.",
+			unsureHint: (count) =>
+				`Ask the ${count === 1 ? "“?” voter" : `${count} “?” voters`} what's unclear.`,
+			alsoUnsureHint: (count) =>
+				`Ask the ${count === 1 ? "“?” voter" : `${count} “?” voters`} what's unclear.`,
+			everyoneUnsureHint: "Share what's unclear with each other.",
 			handRank: (count) =>
 				["One pair!", "Three of a kind!", "Four of a kind!"][count - 2] ??
 				"Five of a kind!",
