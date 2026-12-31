@@ -96,6 +96,10 @@ export interface Messages {
 			splitHint: string;
 			splitNeighbors: string;
 			splitNeighborsHint: string;
+			/** 「?」の人がいるときの案内。also は両端への案内に続けるとき、everyone は全員が「?」のとき */
+			unsureHint: (count: number) => string;
+			alsoUnsureHint: (count: number) => string;
+			everyoneUnsureHint: string;
 			/** 全員一致のときに出す、同じ数字がそろったポーカーの役の名前。count は2以上 */
 			handRank: (count: number) => string;
 			unanimous: string;
@@ -109,11 +113,14 @@ export interface Messages {
 			spectatorVotes: (count: number) => string;
 			leftBeforeReveal: (count: number) => string;
 		};
+		/** はじめての人への説明。points は3文まで */
+		firstTime: { summary: string; points: readonly string[] };
 		/** 手札のそばに出す、自分の票の状況 */
 		hand: {
 			label: string;
 			connecting: string;
-			pick: string;
+			/** 狭い画面では1文を1行に出す。日本語は21字を超えると、幅320pxで3行になる */
+			pick: readonly [string, string];
 			afterReset: string;
 			voted: (card: string) => string;
 			votedSpectating: (card: string) => string;
@@ -137,6 +144,15 @@ export interface Messages {
 		connected: string;
 		reconnecting: string;
 		error: (message: string) => string;
+	};
+	/** 日ごとの利用数のページ (/stats) */
+	stats: {
+		heading: string;
+		about: string;
+		empty: string;
+		date: string;
+		rooms: string;
+		reveals: string;
 	};
 	/** Durable Object から届くエラーコードの文言 */
 	errors: Record<ErrorCode, string>;
@@ -263,11 +279,15 @@ function zooWords(n: number, locale: Locale): [mood: string, place: string] {
 	];
 }
 
+/** 1人だと、数を出すと名指しに見える */
+const unsurePeople = (count: number) => (count === 1 ? "人" : `${count}人`);
+
 const ja: Messages = {
 	langName: "日本語",
 	htmlLang: "ja",
 	appName: "みつもりフラッシュ",
-	tagline: "チームでリアルタイムに見積もりポイントを出し合えるツールです。",
+	tagline:
+		"全員のカードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。登録不要です。",
 	demoBadge: (version) => `デモ版 v${version}`,
 	demoNotice:
 		"お試し用の環境です。予告なく内容が変わり、データが消えることがあります。実名や社外秘の情報は入力しないでください。",
@@ -329,6 +349,11 @@ const ja: Messages = {
 			splitHint: "両端の理由を聞いてみましょう。",
 			splitNeighbors: "隣り合うカードで割れました",
 			splitNeighborsHint: "それぞれの理由を聞いてみましょう。",
+			unsureHint: (count) =>
+				`「?」の${unsurePeople(count)}に、わからない点を聞きましょう。`,
+			alsoUnsureHint: (count) =>
+				`「?」の${unsurePeople(count)}には、わからない点を。`,
+			everyoneUnsureHint: "わからない点を出し合ってみましょう。",
 			handRank: (count) =>
 				["ワンペア！", "スリーカード！", "フォーカード！"][count - 2] ??
 				"ファイブカード！",
@@ -344,10 +369,21 @@ const ja: Messages = {
 			leftBeforeReveal: (count) =>
 				`公開前に抜けた${count}人の票は数えていません`,
 		},
+		firstTime: {
+			summary: "はじめての方へ",
+			points: [
+				"前に見積もった作業より大変そうなら、大きい数字を選びます。",
+				"分からないときの「?」と休憩の「☕」は、平均に入りません。",
+				"見るだけなら、上の自分の名前を押して「観戦のみ」を選びます。",
+			],
+		},
 		hand: {
 			label: "手札",
 			connecting: "接続しています…",
-			pick: "カードを選ぶと投票できます。",
+			pick: [
+				"時間ではなく、作業の大きさで選びます。",
+				"選んだ数字は、公開まで他の人に見えません。",
+			],
 			afterReset: "リセットされました。カードを選んでください。",
 			voted: (card) => `${card} で投票済みです。公開までは変えられます。`,
 			votedSpectating: (card) =>
@@ -374,6 +410,15 @@ const ja: Messages = {
 		reconnecting: "切断されました。再接続しています…",
 		error: (message) => `エラー: ${message}`,
 	},
+	stats: {
+		heading: "利用数",
+		about:
+			"日ごとの合計です。日付は日本時間で、13か月分を残します。公開は、2人以上が投票した回だけを数えます。この集計に、名前や部屋の情報は含みません。",
+		empty: "まだ記録がありません。",
+		date: "日付",
+		rooms: "部屋の作成",
+		reveals: "公開",
+	},
 	errors: {
 		invalid_message: "メッセージの形式が不正です",
 		vote_after_reveal: "公開後は投票し直せません。リセットしてください",
@@ -389,7 +434,8 @@ const en: Messages = {
 	langName: "English",
 	htmlLang: "en",
 	appName: "Point Flush",
-	tagline: "Estimate story points together, in real time.",
+	tagline:
+		"Reveal everyone's cards at once. If estimates split, see who to ask. No sign-up.",
 	demoBadge: (version) => `Demo v${version}`,
 	demoNotice:
 		"This is a test environment. It may change and lose data without notice. Do not enter real names or confidential information.",
@@ -451,6 +497,11 @@ const en: Messages = {
 			splitHint: "Ask both ends for their reasons.",
 			splitNeighbors: "Split between neighboring cards",
 			splitNeighborsHint: "Ask each side for its reasons.",
+			unsureHint: (count) =>
+				`Ask the ${count === 1 ? "“?” voter" : `${count} “?” voters`} what's unclear.`,
+			alsoUnsureHint: (count) =>
+				`Ask the ${count === 1 ? "“?” voter" : `${count} “?” voters`} what's unclear.`,
+			everyoneUnsureHint: "Share what's unclear with each other.",
 			handRank: (count) =>
 				["One pair!", "Three of a kind!", "Four of a kind!"][count - 2] ??
 				"Five of a kind!",
@@ -467,10 +518,22 @@ const en: Messages = {
 			leftBeforeReveal: (count) =>
 				`Not counted: ${count} who left before the reveal`,
 		},
+		firstTime: {
+			summary: "New here?",
+			points: [
+				"A bigger number means more work than tasks you've estimated before.",
+				"“?” (not sure) and “☕” (need a break) don't count toward the average.",
+				"To just watch, press your name at the top and check “Spectator only”.",
+			],
+		},
 		hand: {
 			label: "Your hand",
 			connecting: "Connecting…",
-			pick: "Pick a card to vote.",
+			// 1文目の末尾の空白は、広い画面で2文を1行に並べるときの間
+			pick: [
+				"Pick by the size of the work, not time. ",
+				"No one else sees your pick until the reveal.",
+			],
 			afterReset: "The room was reset. Pick a card.",
 			voted: (card) => `You voted ${card}. You can change it until the reveal.`,
 			votedSpectating: (card) =>
@@ -497,6 +560,15 @@ const en: Messages = {
 		connected: "Connected",
 		reconnecting: "Disconnected. Reconnecting…",
 		error: (message) => `Error: ${message}`,
+	},
+	stats: {
+		heading: "Usage",
+		about:
+			"Daily totals, by date in Japan time, kept for 13 months. Reveals are counted only when two or more people voted. These totals contain no names or room details.",
+		empty: "Nothing recorded yet.",
+		date: "Date",
+		rooms: "Rooms created",
+		reveals: "Reveals",
 	},
 	errors: {
 		invalid_message: "Invalid message format",

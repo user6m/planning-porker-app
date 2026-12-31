@@ -39,6 +39,8 @@ export interface VoteResult {
 	average: number | null;
 	notVoted: number;
 	unsure: number;
+	/** 「?」の人に、何が分からないかを聞くか。比べる相手がいない回は null */
+	askUnsure: "some" | "everyone" | null;
 	coffee: number;
 	spectatorVotes: number;
 	leftBeforeReveal: number;
@@ -61,6 +63,12 @@ export function voteResult(
 	const count = (value: CardValue | null) =>
 		votes.filter((v) => v === value).length;
 	const outcome = voteOutcome(votes, leftBeforeReveal > 0);
+	const unsure = count("?");
+	let askUnsure: VoteResult["askUnsure"] = null;
+	if (unsure > 0 && outcome.kind !== "oneVoter") {
+		// 残った1人だけが「?」のときは、出し合う相手がいない
+		askUnsure = unsure > 1 && unsure === votes.length ? "everyone" : "some";
+	}
 	return {
 		outcome:
 			(leftBeforeReveal > 0 || !allRevealedVotesCounted) &&
@@ -70,7 +78,8 @@ export function voteResult(
 		leftBeforeReveal,
 		average: averageVote(votes),
 		notVoted: count(null),
-		unsure: count("?"),
+		unsure,
+		askUnsure,
 		coffee: count("☕"),
 		spectatorVotes: participants.filter((p) => p.isSpectator && p.vote !== null)
 			.length,

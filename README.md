@@ -163,6 +163,7 @@ src/
   session.ts                  # ユーザーセッション(署名付きCookie)
   locale.ts                   # 表示言語の判定・Cookieへの保存(Worker側)
   recent-rooms.ts             # 最近開いた部屋の履歴(Cookie)
+  usage-stats.ts              # 日ごとの利用数（部屋の作成と公開の合計だけ）
   room-name.ts                # 部屋名の既定値の自動生成
   bindings.ts                 # Cloudflare Bindingsの型定義
   types.ts                    # 部屋の状態・WebSocketメッセージの型（ブラウザ側とも共有）

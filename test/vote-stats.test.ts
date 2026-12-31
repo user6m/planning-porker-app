@@ -111,4 +111,29 @@ describe("voteResult", () => {
 			kind: "noNumbers",
 		});
 	});
+
+	it("比べる相手がいる回で「?」があれば、「?」の人に聞く", () => {
+		const ask = (...votes: (CardValue | null)[]) =>
+			voteResult(votes.map(voter), intact).askUnsure;
+		expect(ask("3", "8", "?")).toBe("some");
+		expect(ask("3", "3", "?", "?")).toBe("some");
+		expect(ask("?", "☕")).toBe("some");
+		expect(ask("?", null)).toBe("some");
+		expect(ask("?", "?")).toBe("everyone");
+
+		expect(ask("3", "8")).toBeNull();
+		expect(ask("3", "☕")).toBeNull();
+		expect(ask("?")).toBeNull();
+		expect(ask()).toBeNull();
+	});
+
+	it("「?」の人に聞くかは、観戦者の票では変わらず、抜けた人がいれば1人でも聞く", () => {
+		const spectator = { vote: "?" as const, isSpectator: true };
+		expect(
+			voteResult([voter("3"), voter("5"), spectator], intact).askUnsure,
+		).toBeNull();
+		expect(
+			voteResult([voter("?")], { ...intact, leftBeforeReveal: 1 }).askUnsure,
+		).toBe("some");
+	});
 });
