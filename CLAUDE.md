@@ -154,6 +154,7 @@ docs/
 test/
   default-names.test.ts
   display-name.test.ts
+  first-time.test.ts
   my-vote.test.ts
   poker-room.test.ts
   usage-stats.test.ts
