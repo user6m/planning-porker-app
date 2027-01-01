@@ -259,10 +259,20 @@ export class PokerRoom extends DurableObject<Bindings> {
 		this.broadcastState();
 	}
 
-	/** 公開したときにいた人の切り替えは、次の回まで待つ。すぐ変えると、話している間に平均や両端の人が変わる */
+	/** 公開したときに部屋にいた人を記録してあるか。この記録が無い版で公開した部屋では、後から入った人を見分けられない */
+	private get revealRecorded(): boolean {
+		return (
+			this.room.revealed &&
+			Object.values(this.room.participants).some(
+				(p) => p.countedAtReveal !== undefined,
+			)
+		);
+	}
+
+	/** 公開した後の切り替えは、次の回まで待つ。すぐ変えると、話している間に平均や両端の人が変わる */
 	private setSpectator(participant: Participant, isSpectator: boolean): void {
 		delete participant.isSpectatorNext;
-		if (!this.room.revealed || participant.countedAtReveal === undefined) {
+		if (!this.revealRecorded) {
 			participant.isSpectator = isSpectator;
 		} else if (participant.isSpectator !== isSpectator) {
 			participant.isSpectatorNext = isSpectator;
@@ -375,13 +385,9 @@ export class PokerRoom extends DurableObject<Bindings> {
 
 	private toPublicState(): RoomState {
 		const timer = this.room.timer ?? null;
-		const everyone = Object.values(this.room.participants);
-		// この記録が無い版で公開した部屋では、公開の後に入った人を見分けられない
-		const recorded =
-			this.room.revealed &&
-			everyone.some((p) => p.countedAtReveal !== undefined);
+		const recorded = this.revealRecorded;
 		// 票のない観戦者が退出しても、結果は変わらないので見せない
-		const participants = everyone.filter(
+		const participants = Object.values(this.room.participants).filter(
 			(p) => !(p.hasLeft && p.isSpectator && p.vote === null),
 		);
 		return {

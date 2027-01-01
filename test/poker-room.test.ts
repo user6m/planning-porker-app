@@ -519,15 +519,16 @@ describe("抜けた人の票", () => {
 				.map((p) => p.id);
 		expect(await joined()).toEqual(["carol", "dave", "erin"]);
 
-		// 結果に関わらないので、観戦への切り替えはすぐ効く
+		// 後から入った人の切り替えも、ほかの人と同じく次の回から効く
 		await late[2]?.send({ type: "join", name: "erin", isSpectator: true });
+		expect(await joined()).toEqual(["carol", "dave", "erin"]);
+
+		await bob.send({ type: "reset" });
+		expect(await joined()).toEqual([]);
 		expect((await alice.state()).participants.at(-1)).toMatchObject({
 			id: "erin",
 			isSpectator: true,
 		});
-
-		await bob.send({ type: "reset" });
-		expect(await joined()).toEqual([]);
 	});
 
 	it("公開したときに未投票だった人と観戦者は、戻っても「公開後に参加」にしない", async () => {
