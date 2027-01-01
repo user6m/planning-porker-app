@@ -399,7 +399,6 @@ export class PokerRoom extends DurableObject<Bindings> {
 				id: p.id,
 				name: p.name,
 				isSpectator: p.isSpectator,
-				isSpectatorNext: p.isSpectatorNext ?? p.isSpectator,
 				joinedAfterReveal: recorded && p.countedAtReveal === undefined,
 				hasVoted: p.vote !== null,
 				vote: this.room.revealed ? p.vote : null,

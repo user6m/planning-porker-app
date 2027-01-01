@@ -87,6 +87,8 @@ export const RoomApp: FC<{
 	);
 
 	const me = state?.participants.find((p) => p.id === userId);
+	// 切断中の切り替えも伝えるため、部屋に届いたかではなく、手元のチェックと今の回の扱いを比べる
+	const switching = revealed && me && me.isSpectator !== isSpectator;
 
 	return (
 		<>
@@ -98,6 +100,13 @@ export const RoomApp: FC<{
 				initialName={initialName}
 				nameInputRef={nameInputRef}
 				isSpectator={isSpectator}
+				spectatorNote={
+					!switching
+						? ""
+						: isSpectator
+							? t.room.spectatingNext
+							: t.room.votingNext
+				}
 				onNameInput={onNameInput}
 				onSpectatorChange={onSpectatorChange}
 			/>
@@ -127,6 +136,7 @@ export const RoomApp: FC<{
 					connected={connected}
 					// 別のタブで参加し直すと、部屋の記録だけが変わる。票が平均に入るかは記録で決まる
 					isSpectator={me?.isSpectator ?? isSpectator}
+					spectatingNext={Boolean(switching && isSpectator)}
 					myVote={myVote}
 					onVote={vote}
 				/>
@@ -170,6 +180,8 @@ const RoomBar: FC<{
 	initialName: string;
 	nameInputRef: RefObject<HTMLInputElement | null>;
 	isSpectator: boolean;
+	/** 「観戦のみ」の切り替えが次の回から効くときの説明。無ければ空 */
+	spectatorNote: string;
 	onNameInput: (value: string) => void;
 	onSpectatorChange: (checked: boolean) => void;
 }> = ({
@@ -180,6 +192,7 @@ const RoomBar: FC<{
 	initialName,
 	nameInputRef,
 	isSpectator,
+	spectatorNote,
 	onNameInput,
 	onSpectatorChange,
 }) => (
@@ -234,17 +247,24 @@ const RoomBar: FC<{
 								}
 							/>
 						</label>
-						<label class="spectator-toggle">
-							<input
-								id="spectator"
-								type="checkbox"
-								checked={isSpectator}
-								onChange={(e) =>
-									onSpectatorChange((e.target as HTMLInputElement).checked)
-								}
-							/>
-							{t.room.spectatorOnly}
-						</label>
+						<div class="spectator-setting">
+							<label class="spectator-toggle">
+								<input
+									id="spectator"
+									type="checkbox"
+									checked={isSpectator}
+									aria-describedby="spectator-note"
+									onChange={(e) =>
+										onSpectatorChange((e.target as HTMLInputElement).checked)
+									}
+								/>
+								{t.room.spectatorOnly}
+							</label>
+							{/* 文と同時に領域を足すと読み上げられないことがあるので、空のまま置いておく */}
+							<p id="spectator-note" class="spectator-note" role="status">
+								{spectatorNote}
+							</p>
+						</div>
 					</div>
 				</details>
 			</div>

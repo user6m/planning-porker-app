@@ -42,9 +42,8 @@ export interface RoomState {
 	participants: Array<{
 		id: string;
 		name: string;
+		/** 公開した後に切り替えても、リセットするまで変わらない */
 		isSpectator: boolean;
-		/** 次の回から観戦するか。公開した後に切り替えた人だけ、isSpectator と違う */
-		isSpectatorNext: boolean;
 		/** 公開したときに部屋にいなかったか。その回の結果には数えない */
 		joinedAfterReveal: boolean;
 		hasVoted: boolean;

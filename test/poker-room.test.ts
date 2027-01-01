@@ -454,40 +454,30 @@ describe("抜けた人の票", () => {
 		const { stub, alice, carol } = await threeVoters("late-spectate");
 		await alice.send({ type: "reveal" });
 		const before = await alice.result();
-		const carolNow = async () =>
-			(await alice.state()).participants.find(({ id }) => id === "carol");
 		const spectate = (isSpectator: boolean) =>
 			({ type: "join", name: "carol", isSpectator }) as const;
+		const carolSpectates = async () =>
+			(await alice.state()).participants.find(({ id }) => id === "carol")
+				?.isSpectator;
 
 		await carol.send(spectate(true));
 		expect(await alice.result()).toEqual(before);
-		expect(await carolNow()).toMatchObject({
-			isSpectator: false,
-			isSpectatorNext: true,
-		});
-		await carol.send(spectate(false));
-		expect(await carolNow()).toMatchObject({ isSpectatorNext: false });
-
-		await carol.send(spectate(true));
 		await carol.leave();
 		expect(await alice.result()).toEqual(before);
-		// 再読み込みでは、ブラウザが覚えている「観戦のみ」が送り直される
 		const again = await enter(stub, "carol");
-		expect(await carolNow()).toMatchObject({ isSpectatorNext: true });
-		await again.send(spectate(true));
 		expect(await alice.result()).toEqual(before);
-
 		await alice.send({ type: "reset" });
-		expect(await carolNow()).toMatchObject({
-			isSpectator: true,
-			isSpectatorNext: true,
-		});
+		expect(await carolSpectates()).toBe(true);
+
 		// 公開の前なら、すぐ効く
 		await again.send(spectate(false));
-		expect(await carolNow()).toMatchObject({
-			isSpectator: false,
-			isSpectatorNext: false,
-		});
+		expect(await carolSpectates()).toBe(false);
+
+		await alice.send({ type: "reveal" });
+		await again.send(spectate(true));
+		await again.send(spectate(false));
+		await alice.send({ type: "reset" });
+		expect(await carolSpectates()).toBe(false);
 	});
 
 	it("公開した後に観戦を外しても、リセットするまで未投票に数えない", async () => {
@@ -497,6 +487,11 @@ describe("抜けた人の票", () => {
 		const before = await alice.result();
 		await carol.send({ type: "join", name: "carol", isSpectator: false });
 		expect(await alice.result()).toEqual(before);
+		await alice.send({ type: "reset" });
+		expect((await alice.state()).participants.at(-1)).toMatchObject({
+			id: "carol",
+			isSpectator: false,
+		});
 	});
 
 	it("公開したときにいなかった人は、結果に数えない", async () => {
