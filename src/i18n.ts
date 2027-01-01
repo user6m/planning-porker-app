@@ -25,6 +25,8 @@ export interface Messages {
 	htmlLang: string;
 	appName: string;
 	tagline: string;
+	/** 検索結果に出る、トップページの説明 */
+	searchDescription: string;
 	/** 本番と見分けるために、デモ環境の画面上部に出す */
 	demoBadge: (version: string) => string;
 	/** デモ環境を本番と思って使う人への注意 */
@@ -288,6 +290,8 @@ const ja: Messages = {
 	appName: "みつもりフラッシュ",
 	tagline:
 		"全員のカードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。登録不要です。",
+	searchDescription:
+		"登録不要のスクラムポーカー。カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。",
 	demoBadge: (version) => `デモ版 v${version}`,
 	demoNotice:
 		"お試し用の環境です。予告なく内容が変わり、データが消えることがあります。実名や社外秘の情報は入力しないでください。",
@@ -436,6 +440,8 @@ const en: Messages = {
 	appName: "Point Flush",
 	tagline:
 		"Reveal everyone's cards at once. If estimates split, see who to ask. No sign-up.",
+	searchDescription:
+		"Scrum poker with no sign-up. Reveal estimate cards together and see whom to ask when votes split.",
 	demoBadge: (version) => `Demo v${version}`,
 	demoNotice:
 		"This is a test environment. It may change and lose data without notice. Do not enter real names or confidential information.",
@@ -598,7 +604,7 @@ export const LINK_PREVIEWS: Record<"home" | "room", LinkPreview> = {
 	home: {
 		title: `${ja.appName} / ${en.appName}`,
 		description:
-			"登録不要 / Estimate with no sign-up. カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。 / Reveal estimate cards together and see whom to ask when votes split.",
+			"登録不要のスクラムポーカー / Scrum poker with no sign-up. カードを一斉に開いて見積もり、票が割れたら、誰から話を聞くかが分かります。 / Reveal estimate cards together and see whom to ask when votes split.",
 	},
 	room: {
 		title: "チーム見積もりの招待 / Estimate with your team",

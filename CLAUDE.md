@@ -190,6 +190,7 @@ test/
 - サーバー側は `messagesFor(locale)`、ブラウザ側は `src/client/locale.ts` の `t` から参照する
   （ブラウザ側の言語はサーバーが出力した `<html lang>` から読む）。
 - 表示言語の決定順は「`pp_lang` Cookie（`/lang/:locale` で切り替え）→ `Accept-Language` → 既定の日本語」。
+  トップページだけは、URLの `?lang=` を最優先にする（Cookieには保存しない。言語を選んだことがない人が部屋を作るときだけ引き継ぐ）。
 - Durable Object はユーザーの言語を知らないので、エラーは文言ではなく `ErrorCode`（`src/types.ts`）を送り、
   ブラウザ側で `t.errors[code]` に変換する。
 
