@@ -26,6 +26,8 @@ export interface Participant {
 	isSpectator: boolean;
 	/** 公開したときに投票する側だったか。公開した後に加わった人と、公開前は undefined */
 	countedAtReveal?: boolean;
+	/** 公開した後に「観戦のみ」を切り替えた人の、次の回からの扱い。その回の結果が変わらないよう、リセットで反映する */
+	isSpectatorNext?: boolean;
 	/** 公開した後に退出したか。その回の結果が変わらないよう、リセットまで残す */
 	hasLeft?: boolean;
 }
@@ -41,6 +43,10 @@ export interface RoomState {
 		id: string;
 		name: string;
 		isSpectator: boolean;
+		/** 次の回から観戦するか。公開した後に切り替えた人だけ、isSpectator と違う */
+		isSpectatorNext: boolean;
+		/** 公開したときに部屋にいなかったか。その回の結果には数えない */
+		joinedAfterReveal: boolean;
 		hasVoted: boolean;
 		/** revealed が true のときのみ実際の値が入る */
 		vote: CardValue | null;
@@ -49,7 +55,7 @@ export interface RoomState {
 	}>;
 	/** 投票した後、公開の前に抜けた人数。公開するまでは 0 */
 	leftBeforeReveal: number;
-	/** 公開したときに数えた票を、今もすべて数えているか。公開した後に観戦へ替えた人がいると false。公開するまでは意味を持たない */
+	/** 公開したときに数えた票を、今もすべて数えているか。その記録がない版で公開した部屋では false。公開するまでは意味を持たない */
 	allRevealedVotesCounted: boolean;
 	/**
 	 * 部屋で共有しているカウントダウン。動かしていないときは null。

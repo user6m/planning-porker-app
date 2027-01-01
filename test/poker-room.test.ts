@@ -450,17 +450,105 @@ describe("抜けた人の票", () => {
 		expect(await alice.result()).toEqual(before);
 	});
 
-	it("公開した後に観戦へ替えた人がいれば、全員一致としない", async () => {
-		const { alice, carol } = await threeVoters("left-spectate");
+	it("公開した後の観戦への切り替えは、リセットするまで結果を変えない", async () => {
+		const { stub, alice, carol } = await threeVoters("late-spectate");
 		await alice.send({ type: "reveal" });
-		await carol.send({ type: "join", name: "carol", isSpectator: true });
-		const expected = {
-			outcome: { kind: "sameNumbersLeft", value: "3" },
-			spectatorVotes: 1,
-		};
-		expect(await alice.result()).toMatchObject(expected);
+		const before = await alice.result();
+		const carolNow = async () =>
+			(await alice.state()).participants.find(({ id }) => id === "carol");
+		const spectate = (isSpectator: boolean) =>
+			({ type: "join", name: "carol", isSpectator }) as const;
+
+		await carol.send(spectate(true));
+		expect(await alice.result()).toEqual(before);
+		expect(await carolNow()).toMatchObject({
+			isSpectator: false,
+			isSpectatorNext: true,
+		});
+		await carol.send(spectate(false));
+		expect(await carolNow()).toMatchObject({ isSpectatorNext: false });
+
+		await carol.send(spectate(true));
 		await carol.leave();
-		expect(await alice.result()).toMatchObject(expected);
+		expect(await alice.result()).toEqual(before);
+		// 再読み込みでは、ブラウザが覚えている「観戦のみ」が送り直される
+		const again = await enter(stub, "carol");
+		expect(await carolNow()).toMatchObject({ isSpectatorNext: true });
+		await again.send(spectate(true));
+		expect(await alice.result()).toEqual(before);
+
+		await alice.send({ type: "reset" });
+		expect(await carolNow()).toMatchObject({
+			isSpectator: true,
+			isSpectatorNext: true,
+		});
+		// 公開の前なら、すぐ効く
+		await again.send(spectate(false));
+		expect(await carolNow()).toMatchObject({
+			isSpectator: false,
+			isSpectatorNext: false,
+		});
+	});
+
+	it("公開した後に観戦を外しても、リセットするまで未投票に数えない", async () => {
+		const { alice, carol } = await threeVoters("late-unspectate");
+		await carol.send({ type: "join", name: "carol", isSpectator: true });
+		await alice.send({ type: "reveal" });
+		const before = await alice.result();
+		await carol.send({ type: "join", name: "carol", isSpectator: false });
+		expect(await alice.result()).toEqual(before);
+	});
+
+	it("公開したときにいなかった人は、結果に数えない", async () => {
+		const { stub, alice, bob, carol } = await threeVoters("late-join");
+		const dave = await enter(stub, "dave");
+		await dave.leave();
+		await carol.leave();
+		await alice.send({ type: "reveal" });
+		const before = await alice.result();
+		expect(before).toMatchObject({ leftBeforeReveal: 1, notVoted: 0 });
+
+		// 投票して抜けた人、投票せずに抜けた人、初めての人
+		const late = [];
+		for (const id of ["carol", "dave", "erin"])
+			late.push(await enter(stub, id));
+		expect(await alice.result()).toEqual(before);
+		const joined = async () =>
+			(await alice.state()).participants
+				.filter((p) => p.joinedAfterReveal)
+				.map((p) => p.id);
+		expect(await joined()).toEqual(["carol", "dave", "erin"]);
+
+		// 結果に関わらないので、観戦への切り替えはすぐ効く
+		await late[2]?.send({ type: "join", name: "erin", isSpectator: true });
+		expect((await alice.state()).participants.at(-1)).toMatchObject({
+			id: "erin",
+			isSpectator: true,
+		});
+
+		await bob.send({ type: "reset" });
+		expect(await joined()).toEqual([]);
+	});
+
+	it("公開したときに未投票だった人と観戦者は、戻っても「公開後に参加」にしない", async () => {
+		const { stub, alice } = await threeVoters("late-back");
+		const dave = await enter(stub, "dave");
+		const erin = await enter(stub, "erin");
+		await erin.send({ type: "join", name: "erin", isSpectator: true });
+		await alice.send({ type: "reveal" });
+		const before = await alice.result();
+		expect(before.notVoted).toBe(1);
+
+		await dave.leave();
+		await erin.leave();
+		expect((await alice.state()).participants.map((p) => p.id)).not.toContain(
+			"erin",
+		);
+		await enter(stub, "dave");
+		await enter(stub, "erin");
+		const { participants } = await alice.state();
+		expect(participants.filter((p) => p.joinedAfterReveal)).toEqual([]);
+		expect(await alice.result()).toEqual(before);
 	});
 
 	it("投票してから観戦へ替えた人は、公開した後に退出しても残す", async () => {
@@ -541,6 +629,10 @@ describe("抜けた人の票", () => {
 			delete participants.bob.countedAtReveal;
 		});
 		await carol.leave();
-		expect((await bob.result()).outcome.kind).toBe("sameNumbersLeft");
+		await enter(stub, "dave");
+		expect(await bob.result()).toMatchObject({
+			outcome: { kind: "sameNumbersLeft" },
+			notVoted: 1,
+		});
 	});
 });

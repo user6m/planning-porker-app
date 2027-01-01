@@ -52,14 +52,19 @@ export interface VoteResult {
  */
 export function voteResult(
 	participants: ReadonlyArray<
-		Pick<RoomState["participants"][number], "vote" | "isSpectator">
+		Pick<
+			RoomState["participants"][number],
+			"vote" | "isSpectator" | "joinedAfterReveal"
+		>
 	>,
 	{
 		leftBeforeReveal,
 		allRevealedVotesCounted,
 	}: Pick<RoomState, "leftBeforeReveal" | "allRevealedVotesCounted">,
 ): VoteResult {
-	const votes = participants.filter((p) => !p.isSpectator).map((p) => p.vote);
+	const votes = participants
+		.filter((p) => !p.isSpectator && !p.joinedAfterReveal)
+		.map((p) => p.vote);
 	const count = (value: CardValue | null) =>
 		votes.filter((v) => v === value).length;
 	const outcome = voteOutcome(votes, leftBeforeReveal > 0);
