@@ -520,7 +520,7 @@ describe("POST /session/name", () => {
 			.getSetCookie()
 			.find((cookie) => cookie.startsWith("pp_session="))
 			?.split(";")[0] ?? "";
-	/** 無い部屋の画面には表示名が載らないので、先に部屋を作る */
+	/** 無い部屋を開いたときの扱いに左右されないよう、先に部屋を作る */
 	const createRoom = async () => {
 		const res = await app.request(
 			"/rooms",
