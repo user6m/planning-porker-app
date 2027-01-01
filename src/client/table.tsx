@@ -34,9 +34,13 @@ export const Table: FC<{
 }> = ({ state, outcome, askUnsure, userId, summary, invite }) => {
 	const participants = state?.participants ?? [];
 	const revealed = state?.revealed ?? false;
-	const late = participants.filter((p) => p.joinedAfterReveal);
-	const counted = participants.filter((p) => !p.joinedAfterReveal);
-	const voters = counted.filter((p) => !p.isSpectator);
+	const spectators = participants.filter((p) => p.isSpectator);
+	const late = participants.filter(
+		(p) => p.joinedAfterReveal && !p.isSpectator,
+	);
+	const voters = participants.filter(
+		(p) => !p.joinedAfterReveal && !p.isSpectator,
+	);
 	const alone = state !== null && participants.length < 2 && !revealed;
 	const classes = ["table"];
 	const unanimous = outcome?.kind === "unanimous";
@@ -76,11 +80,7 @@ export const Table: FC<{
 					))
 				)}
 			</div>
-			<Spectators
-				spectators={counted.filter((p) => p.isSpectator)}
-				userId={userId}
-				revealed={revealed}
-			/>
+			<Spectators spectators={spectators} userId={userId} revealed={revealed} />
 			{revealed && <LateArrivals people={late} userId={userId} />}
 			{unanimous && <Sparks />}
 		</section>

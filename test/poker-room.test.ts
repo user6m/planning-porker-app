@@ -514,37 +514,68 @@ describe("抜けた人の票", () => {
 				.map((p) => p.id);
 		expect(await joined()).toEqual(["carol", "dave", "erin"]);
 
-		// 後から入った人の切り替えも、ほかの人と同じく次の回から効く
+		// 結果に数えないので、切り替えはすぐ効く
 		await late[2]?.send({ type: "join", name: "erin", isSpectator: true });
-		expect(await joined()).toEqual(["carol", "dave", "erin"]);
-
-		await bob.send({ type: "reset" });
-		expect(await joined()).toEqual([]);
+		expect(await alice.result()).toEqual(before);
 		expect((await alice.state()).participants.at(-1)).toMatchObject({
 			id: "erin",
 			isSpectator: true,
 		});
+
+		await bob.send({ type: "reset" });
+		expect(await joined()).toEqual([]);
 	});
 
-	it("公開したときに未投票だった人と観戦者は、戻っても「公開後に参加」にしない", async () => {
+	it("公開したときに未投票だった人は、戻っても未投票のままにする", async () => {
 		const { stub, alice } = await threeVoters("late-back");
 		const dave = await enter(stub, "dave");
-		const erin = await enter(stub, "erin");
-		await erin.send({ type: "join", name: "erin", isSpectator: true });
 		await alice.send({ type: "reveal" });
 		const before = await alice.result();
 		expect(before.notVoted).toBe(1);
 
 		await dave.leave();
-		await erin.leave();
-		expect((await alice.state()).participants.map((p) => p.id)).not.toContain(
-			"erin",
-		);
 		await enter(stub, "dave");
-		await enter(stub, "erin");
 		const { participants } = await alice.state();
 		expect(participants.filter((p) => p.joinedAfterReveal)).toEqual([]);
 		expect(await alice.result()).toEqual(before);
+	});
+
+	it("票のない観戦者の記録は、公開した後でも、退出したら残さない", async () => {
+		const { stub, alice } = await threeVoters("late-watcher");
+		const erin = await enter(stub, "erin");
+		await erin.send({ type: "join", name: "erin", isSpectator: true });
+		await alice.send({ type: "reveal" });
+		const before = await alice.result();
+		await erin.leave();
+		expect(await stored(stub)).not.toContain("erin");
+
+		const again = await enter(stub, "erin");
+		await again.send({ type: "join", name: "erin", isSpectator: true });
+		expect((await alice.state()).participants.at(-1)).toMatchObject({
+			id: "erin",
+			isSpectator: true,
+		});
+		expect(await alice.result()).toEqual(before);
+	});
+
+	it("観戦者がつなぎ直している間に公開しても、未投票に数えない", async () => {
+		const { stub, alice } = await threeVoters("late-reconnect");
+		// つないだだけで、「観戦のみ」がまだ届いていない
+		const erin = await enter(stub, "erin");
+		await alice.send({ type: "reveal" });
+		const watching = { type: "join", name: "erin", isSpectator: true } as const;
+		await erin.send(watching);
+		const result = await alice.result();
+		expect(result.notVoted).toBe(0);
+
+		// 2回目からは、本人が切り替えたものとして次の回まで待つ
+		await erin.send({ ...watching, isSpectator: false });
+		expect(await alice.result()).toEqual(result);
+		expect((await alice.state()).participants.at(-1)).toMatchObject({
+			id: "erin",
+			isSpectator: true,
+			isSpectatorNext: false,
+		});
 	});
 
 	it("投票してから観戦へ替えた人は、公開した後に退出しても残す", async () => {

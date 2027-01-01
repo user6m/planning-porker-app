@@ -26,6 +26,8 @@ export interface Participant {
 	isSpectator: boolean;
 	/** 公開したときに投票する側だったか。公開した後に加わった人と、公開前は undefined */
 	countedAtReveal?: boolean;
+	/** つないだだけで、「観戦のみ」かどうかがまだ届いていないか */
+	awaitingJoin?: boolean;
 	/** 公開した後に「観戦のみ」を切り替えた人の、次の回からの扱い。その回の結果が変わらないよう、リセットで反映する */
 	isSpectatorNext?: boolean;
 	/** 公開した後に退出したか。その回の結果が変わらないよう、リセットまで残す */
@@ -42,8 +44,9 @@ export interface RoomState {
 	participants: Array<{
 		id: string;
 		name: string;
-		/** 公開した後に切り替えても、リセットするまで変わらない */
 		isSpectator: boolean;
+		/** 公開した後に「観戦のみ」を切り替えた人だけにある、次の回からの扱い */
+		isSpectatorNext?: boolean;
 		/** 公開したときに部屋にいなかったか。その回の結果には数えない */
 		joinedAfterReveal: boolean;
 		hasVoted: boolean;

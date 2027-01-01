@@ -121,6 +121,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 			name,
 			vote: null,
 			isSpectator: false,
+			awaitingJoin: true,
 		};
 		const participant = this.room.participants[userId];
 		if (participant) {
@@ -177,6 +178,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 					return;
 				}
 				participant.vote = message.value;
+				delete participant.awaitingJoin;
 				break;
 			}
 			case "reveal": {
@@ -259,21 +261,19 @@ export class PokerRoom extends DurableObject<Bindings> {
 		this.broadcastState();
 	}
 
-	/** 公開したときに部屋にいた人を記録してあるか。この記録が無い版で公開した部屋では、後から入った人を見分けられない */
-	private get revealRecorded(): boolean {
-		return (
-			this.room.revealed &&
-			Object.values(this.room.participants).some(
-				(p) => p.countedAtReveal !== undefined,
-			)
-		);
-	}
-
-	/** 公開した後の切り替えは、次の回まで待つ。すぐ変えると、話している間に平均や両端の人が変わる */
+	/**
+	 * 公開したときにいた人の切り替えは、次の回まで待つ。すぐ変えると、話している間に平均や両端の人が変わる。
+	 * つなぎ直している間に公開された人は、切り替えたのではないので、その回から反映する。
+	 */
 	private setSpectator(participant: Participant, isSpectator: boolean): void {
+		const { countedAtReveal, awaitingJoin } = participant;
+		delete participant.awaitingJoin;
 		delete participant.isSpectatorNext;
-		if (!this.revealRecorded) {
+		if (countedAtReveal === undefined || awaitingJoin) {
 			participant.isSpectator = isSpectator;
+			if (awaitingJoin && countedAtReveal !== undefined) {
+				participant.countedAtReveal = !isSpectator;
+			}
 		} else if (participant.isSpectator !== isSpectator) {
 			participant.isSpectatorNext = isSpectator;
 		}
@@ -283,11 +283,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 		const participant = this.room.participants[userId];
 		if (!participant) return;
 		const { vote, isSpectator, countedAtReveal } = participant;
-		// 票のない観戦者も、戻ったときに「公開後に参加」と取り違えないように残す
-		if (
-			this.room.revealed &&
-			(vote !== null || countedAtReveal !== undefined)
-		) {
+		if (this.room.revealed && (vote !== null || countedAtReveal)) {
 			participant.hasLeft = true;
 			return;
 		}
@@ -385,11 +381,11 @@ export class PokerRoom extends DurableObject<Bindings> {
 
 	private toPublicState(): RoomState {
 		const timer = this.room.timer ?? null;
-		const recorded = this.revealRecorded;
-		// 票のない観戦者が退出しても、結果は変わらないので見せない
-		const participants = Object.values(this.room.participants).filter(
-			(p) => !(p.hasLeft && p.isSpectator && p.vote === null),
-		);
+		const participants = Object.values(this.room.participants);
+		// この記録が無い版で公開した部屋では、後から入った人を見分けられない
+		const recorded =
+			this.room.revealed &&
+			participants.some((p) => p.countedAtReveal !== undefined);
 		return {
 			roomId: this.ctx.id.toString(),
 			roomName: this.room.roomName,
@@ -399,6 +395,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 				id: p.id,
 				name: p.name,
 				isSpectator: p.isSpectator,
+				isSpectatorNext: p.isSpectatorNext,
 				joinedAfterReveal: recorded && p.countedAtReveal === undefined,
 				hasVoted: p.vote !== null,
 				vote: this.room.revealed ? p.vote : null,

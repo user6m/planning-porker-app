@@ -87,8 +87,8 @@ export const RoomApp: FC<{
 	);
 
 	const me = state?.participants.find((p) => p.id === userId);
-	// 切断中の切り替えも伝えるため、部屋に届いたかではなく、手元のチェックと今の回の扱いを比べる
-	const switching = revealed && me && me.isSpectator !== isSpectator;
+	// 手元のチェックと比べると、別のタブで切り替えたときに、事実と違う案内になる
+	const next = me?.isSpectatorNext;
 
 	return (
 		<>
@@ -101,9 +101,9 @@ export const RoomApp: FC<{
 				nameInputRef={nameInputRef}
 				isSpectator={isSpectator}
 				spectatorNote={
-					!switching
+					next === undefined
 						? ""
-						: isSpectator
+						: next
 							? t.room.spectatingNext
 							: t.room.votingNext
 				}
@@ -136,7 +136,7 @@ export const RoomApp: FC<{
 					connected={connected}
 					// 別のタブで参加し直すと、部屋の記録だけが変わる。票が平均に入るかは記録で決まる
 					isSpectator={me?.isSpectator ?? isSpectator}
-					spectatingNext={Boolean(switching && isSpectator)}
+					spectatingNext={next === true}
 					myVote={myVote}
 					onVote={vote}
 				/>
