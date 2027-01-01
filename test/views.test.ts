@@ -520,9 +520,21 @@ describe("POST /session/name", () => {
 			.getSetCookie()
 			.find((cookie) => cookie.startsWith("pp_session="))
 			?.split(";")[0] ?? "";
+	/** 無い部屋の画面には表示名が載らないので、先に部屋を作る */
+	const createRoom = async () => {
+		const res = await app.request(
+			"/rooms",
+			{
+				method: "POST",
+				body: new URLSearchParams({ roomName: "部屋", hostName: "前の名前" }),
+			},
+			testEnv,
+		);
+		return res.headers.get("location") ?? "";
+	};
 	const openRoom = async (cookie = "") => {
 		const res = await app.request(
-			"/rooms/KEEPNAME",
+			await createRoom(),
 			{ headers: { cookie } },
 			testEnv,
 		);
