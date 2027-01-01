@@ -68,6 +68,23 @@ async function localizeGuestName(
 	return localized;
 }
 
+/** 署名が無い/不正/未設定なら null */
+async function readSession(
+	c: Context<{ Bindings: Bindings }>,
+): Promise<UserSession | null> {
+	const raw = await getSignedCookie(c, c.env.SESSION_SECRET, COOKIE_NAME);
+	if (!raw) return null;
+	try {
+		const parsed = JSON.parse(raw) as Partial<UserSession>;
+		if (typeof parsed.userId === "string" && typeof parsed.name === "string") {
+			return { userId: parsed.userId, name: parsed.name };
+		}
+	} catch {
+		// 壊れたCookieは、無いものとして扱う
+	}
+	return null;
+}
+
 /**
  * Cookie から署名済みセッションを読み取る。
  * 署名が無い/不正/未設定の場合は新しいセッションを発行してCookieにセットする。
@@ -78,25 +95,8 @@ export async function getOrCreateSession(
 	c: Context<{ Bindings: Bindings }>,
 	locale: Locale,
 ): Promise<UserSession> {
-	const raw = await getSignedCookie(c, c.env.SESSION_SECRET, COOKIE_NAME);
-
-	if (raw) {
-		try {
-			const parsed = JSON.parse(raw) as Partial<UserSession>;
-			if (
-				typeof parsed.userId === "string" &&
-				typeof parsed.name === "string"
-			) {
-				return await localizeGuestName(
-					c,
-					{ userId: parsed.userId, name: parsed.name },
-					locale,
-				);
-			}
-		} catch {
-			// 壊れた/改ざんされたCookieは無視して新規発行する
-		}
-	}
+	const existing = await readSession(c);
+	if (existing) return await localizeGuestName(c, existing, locale);
 
 	const session: UserSession = {
 		userId: crypto.randomUUID(),
@@ -124,4 +124,18 @@ export async function persistSession(
 			maxAge: COOKIE_MAX_AGE_SECONDS,
 		},
 	);
+}
+
+/**
+ * 表示名だけを変える。セッションが無ければ、何もせずに false を返す。
+ * 新しく発行すると、Cookie が付かない他サイトからの送信で、このブラウザが別人に入れ替わってしまう。
+ */
+export async function renameSession(
+	c: Context<{ Bindings: Bindings }>,
+	name: string,
+): Promise<boolean> {
+	const session = await readSession(c);
+	if (!session) return false;
+	if (name !== session.name) await persistSession(c, { ...session, name });
+	return true;
 }

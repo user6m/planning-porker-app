@@ -135,6 +135,7 @@ src/
     verdict-text.ts           # 公開結果を伝える文の組み立て（DOMに依存しない）
     corner-controls.tsx       # 右上の言語・テーマメニュー（ThemeMenu の描画と両メニューの開閉）
     language-switch.ts        # 部屋の中での、開き直さない言語切り替え（開き直すと票が消える）
+    save-name.ts              # 部屋の中で変えた表示名を、Cookieに残す
     display-name.ts           # 言語切り替え後の表示名の決定（DOMに依存しない）
     locale.ts                 # <html lang> から表示言語を読み取り、文言 `t` を公開する
     tsconfig.json             # ブラウザ用 tsconfig（DOM lib + jsxImportSource: hono/jsx/dom）

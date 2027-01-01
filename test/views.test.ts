@@ -503,3 +503,84 @@ describe("最近開いた部屋", () => {
 		}
 	});
 });
+
+describe("POST /session/name", () => {
+	const save = (name: unknown, cookie: string) =>
+		app.request(
+			"/session/name",
+			{
+				method: "POST",
+				headers: { cookie, "content-type": "application/json" },
+				body: JSON.stringify({ name }),
+			},
+			testEnv,
+		);
+	const sessionCookie = (res: Response) =>
+		res.headers
+			.getSetCookie()
+			.find((cookie) => cookie.startsWith("pp_session="))
+			?.split(";")[0] ?? "";
+	const openRoom = async (cookie = "") => {
+		const res = await app.request(
+			"/rooms/KEEPNAME",
+			{ headers: { cookie } },
+			testEnv,
+		);
+		const body = await res.text();
+		return {
+			cookie: sessionCookie(res),
+			userId: /data-user-id="([^"]*)"/.exec(body)?.[1],
+			name: /data-user-name="([^"]*)"/.exec(body)?.[1],
+		};
+	};
+
+	it("部屋で変えた表示名が、開き直した部屋とトップページで使われる", async () => {
+		const before = await openRoom();
+		const res = await save(" たろう ", before.cookie);
+		expect(res.status).toBe(204);
+
+		const after = await openRoom(sessionCookie(res));
+		expect(after).toMatchObject({ userId: before.userId, name: "たろう" });
+		const home = await app.request(
+			"/",
+			{ headers: { cookie: sessionCookie(res) } },
+			testEnv,
+		);
+		expect(await home.text()).toContain('name="hostName" value="たろう"');
+	});
+
+	it("40文字を超える分は保存しない", async () => {
+		const { cookie } = await openRoom();
+		const res = await save("あ".repeat(50), cookie);
+		expect((await openRoom(sessionCookie(res))).name).toBe("あ".repeat(40));
+	});
+
+	it.each(["", "  ", 1, null])(
+		"名前として使えない値 (%j) では、前の名前を残す",
+		async (name) => {
+			const { cookie } = await openRoom();
+			const res = await save(name, cookie);
+			expect(res.status).toBe(400);
+			expect(sessionCookie(res)).toBe("");
+		},
+	);
+
+	it("JSONではない本文を断る", async () => {
+		const { cookie } = await openRoom();
+		const res = await app.request(
+			"/session/name",
+			{ method: "POST", headers: { cookie }, body: "name" },
+			testEnv,
+		);
+		expect(res.status).toBe(400);
+	});
+
+	it.each(["", "pp_session=broken"])(
+		"正しいセッションがなければ、別人のセッションを作らない (%j)",
+		async (cookie) => {
+			const res = await save("たろう", cookie);
+			expect(res.status).toBe(401);
+			expect(sessionCookie(res)).toBe("");
+		},
+	);
+});

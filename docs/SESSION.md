@@ -54,6 +54,9 @@ await setSignedCookie(c, "pp_session", JSON.stringify({ userId, name }), secret,
 | `sameSite: "Lax"` | 他サイトからのクロスサイトリクエストで送信されないようにし、CSRFの一部を防ぐ |
 | `maxAge` | 有効期限。切れると次回アクセス時に新しいセッションが発行される |
 
+部屋の中で表示名を変えると、`POST /session/name` でこのCookieの名前も書き換え、次に開く部屋でも使います。
+WebSocketの応答ではCookieを書き換えられないので、別のリクエストにしています。
+
 ### 使われなくなった部屋の削除
 
 `ctx.storage` に書いた状態は、消さない限り残り続けます。そこで状態を書き戻す `persist()` のたびに

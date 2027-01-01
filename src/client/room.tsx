@@ -7,6 +7,7 @@ import { Hand } from "./hand";
 import { enableLanguageSwitch } from "./language-switch";
 import { t, useLocale } from "./locale";
 import { RoomQrCode } from "./qr-code";
+import { saveName } from "./save-name";
 import { loadSpectator, saveSpectator } from "./saved-room";
 import { Table } from "./table";
 import { type ConnectionStatus, useRoomSocket } from "./use-room-socket";
@@ -57,6 +58,9 @@ export const RoomApp: FC<{
 		clearTimeout(renameTimer.current);
 		renameTimer.current = setTimeout(() => {
 			send({ type: "rename", name: displayName() });
+			// 空欄の間の「ゲスト」は、本人が決めた名前ではないので残さない
+			const chosen = nameRef.current.trim();
+			if (chosen) saveName(chosen);
 		}, RENAME_DEBOUNCE_MS);
 	};
 	const onSpectatorChange = (checked: boolean) => {
@@ -82,6 +86,9 @@ export const RoomApp: FC<{
 				}
 				// 名前を空にしている人の「ゲスト」も訳すため、入力欄が変わらなくても送る
 				send({ type: "rename", name: displayName() });
+				// 保存と切り替えが重なると、訳したゲスト名が後から書き込まれ、変えた名前が消えることがある
+				const chosen = name.trim();
+				if (chosen && chosen !== sessionName) saveName(chosen);
 			}),
 		[send],
 	);
