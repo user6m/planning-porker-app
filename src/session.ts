@@ -128,7 +128,7 @@ export async function persistSession(
 
 /**
  * 表示名だけを変える。セッションが無ければ、何もせずに false を返す。
- * 新しく発行すると、Cookie が付かない他サイトからの送信で、このブラウザが別人に入れ替わってしまう。
+ * 新しく発行すると、部屋につながっている本人と userId が食い違う。
  */
 export async function renameSession(
 	c: Context<{ Bindings: Bindings }>,

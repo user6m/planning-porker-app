@@ -7,8 +7,8 @@ import { Hand } from "./hand";
 import { enableLanguageSwitch } from "./language-switch";
 import { t, useLocale } from "./locale";
 import { RoomQrCode } from "./qr-code";
-import { saveName } from "./save-name";
 import { loadSpectator, saveSpectator } from "./saved-room";
+import { saveName } from "./session-writes";
 import { Table } from "./table";
 import { type ConnectionStatus, useRoomSocket } from "./use-room-socket";
 import { VoteResultSummary } from "./vote-result";
@@ -86,9 +86,6 @@ export const RoomApp: FC<{
 				}
 				// 名前を空にしている人の「ゲスト」も訳すため、入力欄が変わらなくても送る
 				send({ type: "rename", name: displayName() });
-				// 保存と切り替えが重なると、訳したゲスト名が後から書き込まれ、変えた名前が消えることがある
-				const chosen = name.trim();
-				if (chosen && chosen !== sessionName) saveName(chosen);
 			}),
 		[send],
 	);

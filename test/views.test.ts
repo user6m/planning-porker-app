@@ -576,7 +576,7 @@ describe("POST /session/name", () => {
 	});
 
 	it.each(["", "pp_session=broken"])(
-		"正しいセッションがなければ、別人のセッションを作らない (%j)",
+		"正しいセッションがなければ、新しく発行しない (%j)",
 		async (cookie) => {
 			const res = await save("たろう", cookie);
 			expect(res.status).toBe(401);

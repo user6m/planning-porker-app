@@ -178,7 +178,7 @@ src/
     qr-code.tsx               # 招待URLのQRコード
     corner-controls.tsx       # 右上の言語・テーマメニュー
     language-switch.ts        # 部屋の中での、開き直さない言語切り替え
-    save-name.ts              # 部屋の中で変えた表示名を、Cookieに残す
+    session-writes.ts         # 表示名のCookieを書き換える通信（名前の保存と言語切り替え）を1つずつ送る
     display-name.ts           # 言語切り替え後の表示名の決定
     locale.ts                 # <html lang> から表示言語を読み取る
     tsconfig.json             # ブラウザ用 tsconfig（DOM の型あり）
