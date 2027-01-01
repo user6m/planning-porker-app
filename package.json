@@ -18,18 +18,18 @@
 		"version:bump": "node scripts/bump-calver.mjs"
 	},
 	"dependencies": {
-		"hono": "^4.13.26",
+		"hono": "^5.0.5",
 		"qrcode-generator": "^2.0.4"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.4",
+		"@biomejs/biome": "^2.6.12",
 		"@cloudflare/vitest-pool-workers": "^0.23.0",
-		"@types/node": "^26.6.6",
-		"concurrently": "^10.0.6",
-		"typescript": "^7.0.2",
-		"vite": "^8.3.7",
+		"@types/node": "^26.6.12",
+		"concurrently": "^10.1.0",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.6",
 		"vitest": "^4.1.12",
-		"wrangler": "^4.155.0"
+		"wrangler": "^4.177.0"
 	},
 	"engines": {
 		"node": ">=22"
