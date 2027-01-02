@@ -2,6 +2,15 @@
 import type { Messages } from "../i18n";
 import type { VoteOutcome, VoteResult } from "../vote-stats";
 
+export type SummaryPart = "verdict" | "hint" | "average" | "leftVotes";
+
+/** まとめに出す順番。割れたときは、手札にない数字の平均が答えに見えないよう、理由を聞く案内を先にする */
+export function summaryOrder(outcome: VoteOutcome): SummaryPart[] {
+	return outcome.kind === "split"
+		? ["verdict", "hint", "average", "leftVotes"]
+		: ["verdict", "average", "leftVotes", "hint"];
+}
+
 export function verdictText(
 	{
 		outcome,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { verdictText } from "../src/client/verdict-text";
+import { summaryOrder, verdictText } from "../src/client/verdict-text";
 import { type Locale, messagesFor } from "../src/i18n";
 import type { CardValue } from "../src/types";
 import { voteResult } from "../src/vote-stats";
@@ -69,5 +69,42 @@ describe("verdictText", () => {
 		expect(hints("ja", "1", "8")).toEqual(["両端の理由を聞いてみましょう。"]);
 		expect(hints("ja", "3", "☕")).toEqual([]);
 		expect(hints("ja", "?")).toEqual(["ほかの人も投票すると比べられます。"]);
+	});
+});
+
+describe("summaryOrder", () => {
+	const order = (votes: (CardValue | null)[], leftBeforeReveal = 0) =>
+		summaryOrder(
+			voteResult(
+				votes.map((vote) => ({ vote, isSpectator: false })),
+				{ leftBeforeReveal, allRevealedVotesCounted: true },
+			).outcome,
+		);
+
+	it("数字が割れたら、理由を聞く案内を平均より先に出す", () => {
+		const askFirst = ["verdict", "hint", "average", "leftVotes"];
+		expect(order(["3", "8"])).toEqual(askFirst);
+		expect(order(["3", "5", "5"])).toEqual(askFirst);
+		expect(order(["1", "8", "?"])).toEqual(askFirst);
+		expect(order(["3", "8"], 1)).toEqual(askFirst);
+	});
+
+	it("割れていなければ、平均を見出しの次に出す", () => {
+		for (const votes of [
+			["5", "5"],
+			["5", "5", "?"],
+			["5", null],
+			["?", "☕"],
+			["5"],
+			[],
+		] as (CardValue | null)[][]) {
+			expect(order(votes)).toEqual(["verdict", "average", "leftVotes", "hint"]);
+		}
+		expect(order(["5", "5"], 1)).toEqual([
+			"verdict",
+			"average",
+			"leftVotes",
+			"hint",
+		]);
 	});
 });
