@@ -1330,7 +1330,7 @@ button.secondary {
 
 /* 全角16文字のコードも、幅320pxで1行に収める */
 .not-found h1 .long-code {
-	font-size: 0.9rem;
+	font-size: clamp(0.9rem, 4.5vw, 1.5rem);
 }
 
 .not-found form {
@@ -1362,8 +1362,8 @@ button.secondary {
 
 /* 9文字以上のコード。全角16文字が幅320pxの欄に収まる大きさ (16px未満だと iOS が画面を拡大する) */
 .not-found input.long-code {
-	font-size: 1rem;
-	line-height: 2.08;
+	font-size: clamp(1rem, 5vw, 1.3rem);
+	line-height: 2.08rem;
 	letter-spacing: 0;
 }
 
