@@ -31,7 +31,11 @@ describe("formatAverage", () => {
 
 describe("voteResult", () => {
 	const intact = { leftBeforeReveal: 0, allRevealedVotesCounted: true };
-	const voter = (vote: CardValue | null) => ({ vote, isSpectator: false });
+	const voter = (vote: CardValue | null) => ({
+		vote,
+		isSpectator: false,
+		joinedAfterReveal: false,
+	});
 	const outcome = (...votes: (CardValue | null)[]) =>
 		voteResult(votes.map(voter), intact).outcome;
 
@@ -67,8 +71,8 @@ describe("voteResult", () => {
 			[
 				voter("5"),
 				voter("5"),
-				{ vote: "13", isSpectator: true },
-				{ vote: null, isSpectator: true },
+				{ vote: "13", isSpectator: true, joinedAfterReveal: false },
+				{ vote: null, isSpectator: true, joinedAfterReveal: false },
 			],
 			intact,
 		);
@@ -128,7 +132,11 @@ describe("voteResult", () => {
 	});
 
 	it("「?」の人に聞くかは、観戦者の票では変わらず、抜けた人がいれば1人でも聞く", () => {
-		const spectator = { vote: "?" as const, isSpectator: true };
+		const spectator = {
+			vote: "?" as const,
+			isSpectator: true,
+			joinedAfterReveal: false,
+		};
 		expect(
 			voteResult([voter("3"), voter("5"), spectator], intact).askUnsure,
 		).toBeNull();

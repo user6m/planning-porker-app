@@ -115,6 +115,11 @@ export interface Messages {
 		};
 		/** はじめての人への説明。points は3文まで */
 		firstTime: { summary: string; points: readonly string[] };
+		/** 公開した後に入った人の名前の前に置く見出し */
+		joinedAfterReveal: string;
+		/** 公開した後に「観戦のみ」を切り替えた本人に出す、次の回からの扱い */
+		spectatingNext: string;
+		votingNext: string;
 		/** 手札のそばに出す、自分の票の状況 */
 		hand: {
 			label: string;
@@ -129,6 +134,8 @@ export interface Messages {
 			offlineVote: (card: string) => string;
 			offlineRevealed: string;
 			locked: (card: string) => string;
+			/** 次の回から観戦する人には、また選べるとは言わない */
+			lockedSpectatingNext: (card: string) => string;
 			/** 数字でないカードに添える意味 */
 			cardNotes: Partial<Record<CardValue, string>>;
 			lockedNoVote: string;
@@ -377,6 +384,9 @@ const ja: Messages = {
 				"見るだけなら、上の自分の名前を押して「観戦のみ」を選びます。",
 			],
 		},
+		joinedAfterReveal: "公開後に参加:",
+		spectatingNext: "次の投票から観戦になります。",
+		votingNext: "次の投票から投票する側に戻ります。",
 		hand: {
 			label: "手札",
 			connecting: "接続しています…",
@@ -394,6 +404,8 @@ const ja: Messages = {
 			offlineRevealed: "切断中です。つながると最新の状態に戻ります。",
 			locked: (card) =>
 				`あなたは ${card} です。リセットされると、また選べます。`,
+			lockedSpectatingNext: (card) =>
+				`あなたは ${card} です。次の投票から観戦になります。`,
 			cardNotes: { "?": "わからない", "☕": "休憩" },
 			lockedNoVote:
 				"公開中は選べません。今回の票はありません。リセットされると選べます。",
@@ -526,6 +538,9 @@ const en: Messages = {
 				"To just watch, press your name at the top and check “Spectator only”.",
 			],
 		},
+		joinedAfterReveal: "Joined after the reveal:",
+		spectatingNext: "From the next vote, you'll spectate.",
+		votingNext: "From the next vote, you'll be voting.",
 		hand: {
 			label: "Your hand",
 			connecting: "Connecting…",
@@ -545,6 +560,8 @@ const en: Messages = {
 				`You're offline. Your ${card} will be sent when you're back.`,
 			offlineRevealed: "You're offline. This will update when you're back.",
 			locked: (card) => `You picked ${card}. You can pick again after a reset.`,
+			lockedSpectatingNext: (card) =>
+				`You picked ${card}. From the next vote, you'll spectate.`,
 			cardNotes: { "?": "Not sure", "☕": "Break" },
 			lockedNoVote:
 				"Cards are locked. You have no vote this round. Pick again after a reset.",

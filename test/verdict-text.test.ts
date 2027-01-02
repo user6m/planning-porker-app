@@ -7,7 +7,11 @@ import { voteResult } from "../src/vote-stats";
 const hints = (locale: Locale, ...votes: (CardValue | null)[]) =>
 	verdictText(
 		voteResult(
-			votes.map((vote) => ({ vote, isSpectator: false })),
+			votes.map((vote) => ({
+				vote,
+				isSpectator: false,
+				joinedAfterReveal: false,
+			})),
 			{ leftBeforeReveal: 0, allRevealedVotesCounted: true },
 		),
 		messagesFor(locale).room.result,

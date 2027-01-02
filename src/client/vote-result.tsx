@@ -53,7 +53,8 @@ const Summary: FC<{
 				{unanimous && (
 					<span class="hand-rank">
 						{text.handRank(
-							participants.filter((p) => !p.isSpectator).length,
+							participants.filter((p) => !p.isSpectator && !p.joinedAfterReveal)
+								.length,
 						)}{" "}
 					</span>
 				)}

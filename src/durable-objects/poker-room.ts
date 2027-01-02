@@ -121,6 +121,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 			name,
 			vote: null,
 			isSpectator: false,
+			awaitingJoin: true,
 		};
 		const participant = this.room.participants[userId];
 		if (participant) {
@@ -155,7 +156,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 		switch (message.type) {
 			case "join": {
 				participant.name = message.name.trim().slice(0, 40) || participant.name;
-				participant.isSpectator = Boolean(message.isSpectator);
+				this.setSpectator(participant, Boolean(message.isSpectator));
 				if (participant.isSpectator) {
 					this.room.leftVoterIds = this.leftVoterIds.filter(
 						(id) => id !== participant.id,
@@ -177,6 +178,7 @@ export class PokerRoom extends DurableObject<Bindings> {
 					return;
 				}
 				participant.vote = message.value;
+				delete participant.awaitingJoin;
 				break;
 			}
 			case "reveal": {
@@ -196,6 +198,8 @@ export class PokerRoom extends DurableObject<Bindings> {
 				this.forgetLeavers();
 				for (const p of Object.values(this.room.participants)) {
 					p.vote = null;
+					p.isSpectator = p.isSpectatorNext ?? p.isSpectator;
+					delete p.isSpectatorNext;
 					delete p.countedAtReveal;
 				}
 				break;
@@ -255,6 +259,24 @@ export class PokerRoom extends DurableObject<Bindings> {
 			await this.persist();
 		}
 		this.broadcastState();
+	}
+
+	/**
+	 * 公開したときにいた人の切り替えは、次の回まで待つ。すぐ変えると、話している間に平均や両端の人が変わる。
+	 * つなぎ直している間に公開された人は、切り替えたのではないので、その回から反映する。
+	 */
+	private setSpectator(participant: Participant, isSpectator: boolean): void {
+		const { countedAtReveal, awaitingJoin } = participant;
+		delete participant.awaitingJoin;
+		delete participant.isSpectatorNext;
+		if (countedAtReveal === undefined || awaitingJoin) {
+			participant.isSpectator = isSpectator;
+			if (awaitingJoin && countedAtReveal !== undefined) {
+				participant.countedAtReveal = !isSpectator;
+			}
+		} else if (participant.isSpectator !== isSpectator) {
+			participant.isSpectatorNext = isSpectator;
+		}
 	}
 
 	private leave(userId: string): void {
@@ -360,6 +382,10 @@ export class PokerRoom extends DurableObject<Bindings> {
 	private toPublicState(): RoomState {
 		const timer = this.room.timer ?? null;
 		const participants = Object.values(this.room.participants);
+		// この記録が無い版で公開した部屋では、後から入った人を見分けられない
+		const recorded =
+			this.room.revealed &&
+			participants.some((p) => p.countedAtReveal !== undefined);
 		return {
 			roomId: this.ctx.id.toString(),
 			roomName: this.room.roomName,
@@ -369,6 +395,8 @@ export class PokerRoom extends DurableObject<Bindings> {
 				id: p.id,
 				name: p.name,
 				isSpectator: p.isSpectator,
+				isSpectatorNext: p.isSpectatorNext,
+				joinedAfterReveal: recorded && p.countedAtReveal === undefined,
 				hasVoted: p.vote !== null,
 				vote: this.room.revealed ? p.vote : null,
 				hasLeft: p.hasLeft ?? false,

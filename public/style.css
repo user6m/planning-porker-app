@@ -531,6 +531,26 @@ button.secondary {
 	gap: 0.5rem;
 }
 
+.spectator-setting {
+	display: flex;
+	flex-direction: column;
+}
+
+.spectator-note {
+	margin: 0.35rem 0 0;
+	color: var(--fg);
+	font-size: 0.8rem;
+	line-height: 1.5;
+}
+
+.spectator-note:empty {
+	margin: 0;
+}
+
+.spectator-note:lang(ja) {
+	word-break: auto-phrase;
+}
+
 .table {
 	flex: 1;
 	display: flex;
@@ -979,6 +999,54 @@ button.secondary {
 	margin-left: 0.6rem;
 }
 
+/* 公開した後に人が来ても、上の結果がなるべく動かないようにする。余った高さを上下で等分し、名前は下の余白に置く。
+   負の余白は、空の要素の分だけ .table の gap (1.25rem) が増えるのを打ち消す */
+.table:has(> .late-arrivals)::before {
+	content: "";
+	flex: 1 1 0;
+	margin-bottom: -1.25rem;
+}
+
+.late-arrivals {
+	flex: 1 1 0;
+	width: 100%;
+	max-width: 30rem;
+	margin-top: -1.25rem;
+	color: var(--on-table-muted);
+	font-size: 0.85rem;
+	line-height: 1.5;
+	text-align: center;
+}
+
+.late-list {
+	margin-top: 1.25rem;
+}
+
+/* ここまでが公開した時点の記録だと示す線 */
+.late-list::before {
+	content: "";
+	display: block;
+	width: 3rem;
+	margin: 0 auto 0.5rem;
+	border-top: 1px solid var(--table-line);
+}
+
+.late-label,
+.late-names {
+	display: inline;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.late-names li {
+	display: inline-block;
+	max-width: 100%;
+	margin-left: 0.6rem;
+	overflow-wrap: anywhere;
+	font-weight: 600;
+}
+
 .invite {
 	display: flex;
 	flex-direction: column;
@@ -1418,6 +1486,22 @@ button.secondary {
 		padding-top: 0.75rem;
 	}
 
+	/* .table の gap を詰めた分に合わせる */
+	.table:has(.left-votes)::before,
+	.table:has(.vote-group.unsure)::before {
+		margin-bottom: -0.75rem;
+	}
+
+	.table:has(.left-votes) .late-arrivals,
+	.table:has(.vote-group.unsure) .late-arrivals {
+		margin-top: -0.75rem;
+	}
+
+	.table:has(.left-votes) .late-list,
+	.table:has(.vote-group.unsure) .late-list {
+		margin-top: 0.75rem;
+	}
+
 	.table:has(.left-votes) .vote-groups,
 	.table:has(.vote-group.unsure) .vote-groups {
 		gap: 0.35rem;
@@ -1425,6 +1509,10 @@ button.secondary {
 }
 
 @media (min-width: 40.01rem) {
+	.late-arrivals {
+		max-width: 46rem;
+	}
+
 	.room-bar {
 		padding: 0.6rem 1.25rem;
 	}

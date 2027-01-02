@@ -34,7 +34,13 @@ export const Table: FC<{
 }> = ({ state, outcome, askUnsure, userId, summary, invite }) => {
 	const participants = state?.participants ?? [];
 	const revealed = state?.revealed ?? false;
-	const voters = participants.filter((p) => !p.isSpectator);
+	const spectators = participants.filter((p) => p.isSpectator);
+	const late = participants.filter(
+		(p) => p.joinedAfterReveal && !p.isSpectator,
+	);
+	const voters = participants.filter(
+		(p) => !p.joinedAfterReveal && !p.isSpectator,
+	);
 	const alone = state !== null && participants.length < 2 && !revealed;
 	const classes = ["table"];
 	const unanimous = outcome?.kind === "unanimous";
@@ -74,11 +80,8 @@ export const Table: FC<{
 					))
 				)}
 			</div>
-			<Spectators
-				spectators={participants.filter((p) => p.isSpectator)}
-				userId={userId}
-				revealed={revealed}
-			/>
+			<Spectators spectators={spectators} userId={userId} revealed={revealed} />
+			{revealed && <LateArrivals people={late} userId={userId} />}
 			{unanimous && <Sparks />}
 		</section>
 	);
@@ -261,6 +264,30 @@ const Spectators: FC<{
 					</span>
 				))}
 			</>
+		)}
+	</div>
+);
+
+/** 公開した後に入った人。結果とは別だと分かるように、札にせず名前だけを並べる */
+const LateArrivals: FC<{ people: Participant[]; userId: string }> = ({
+	people,
+	userId,
+}) => (
+	// 人が来たときに上の結果がなるべく動かないよう、いなくても場所を取っておく (style.css)
+	<div class="late-arrivals">
+		{people.length > 0 && (
+			<div class="late-list">
+				<p id="late-label" class="late-label">
+					{t.room.joinedAfterReveal}
+				</p>
+				<ul class="late-names" aria-labelledby="late-label">
+					{people.map((p) => (
+						<li key={p.id} class="participant">
+							<bdi class="name">{displayName(p, userId)}</bdi>
+						</li>
+					))}
+				</ul>
+			</div>
 		)}
 	</div>
 );

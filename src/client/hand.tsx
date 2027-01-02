@@ -19,6 +19,8 @@ interface HandProps {
 	revealed: boolean | null;
 	connected: boolean;
 	isSpectator: boolean;
+	/** 公開した後に「観戦のみ」へ切り替え、次の回から観戦するか */
+	spectatingNext: boolean;
 	myVote: MyVote;
 	onVote: (value: CardValue) => void;
 }
@@ -27,6 +29,7 @@ function statusText({
 	revealed,
 	connected,
 	isSpectator,
+	spectatingNext,
 	myVote: { choice, missed, wasReset },
 }: HandProps): StatusText {
 	const text = t.room.hand;
@@ -37,6 +40,11 @@ function statusText({
 		return isSpectator ? "" : text.offlinePick;
 	}
 	if (revealed) {
+		if (spectatingNext) {
+			return choice
+				? text.lockedSpectatingNext(choice.value)
+				: t.room.spectatingNext;
+		}
 		if (missed) return text.missed(missed);
 		return choice ? text.locked(choice.value) : text.lockedNoVote;
 	}
