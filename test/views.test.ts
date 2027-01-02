@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import pkg from "../package.json";
 import type { Bindings } from "../src/bindings";
 import app from "../src/index";
@@ -11,6 +11,15 @@ function recentCookie(
 	rooms: { id: string; name: string; visitedAt: number }[],
 ) {
 	return `pp_recent=${encodeURIComponent(JSON.stringify(rooms))}`;
+}
+
+/** 決まったコードの部屋を用意する */
+function openRoom(id: string, bindings = testEnv) {
+	return app.request(
+		"/rooms/open",
+		{ method: "POST", body: new URLSearchParams({ roomId: id }) },
+		bindings,
+	);
 }
 
 describe("GET /", () => {
@@ -93,12 +102,12 @@ describe("前の公開URL", () => {
 		expect(await room.text()).toContain('class="page page-room"');
 	});
 
-	it("前のURLにも無い部屋は、新しいURLで開く", async () => {
+	it("前のURLにも無い部屋は、新しいURLへ戻し、見つからないと知らせる", async () => {
 		const res = await app.request("/rooms/OLDROOM2", {}, previousEnv);
 		expect(res.headers.get("location")).toBe(`${movedTo}rooms/OLDROOM2`);
 
-		const opened = await app.request("/rooms/OLDROOM2", {}, testEnv);
-		expect(opened.status).toBe(200);
+		const returned = await app.request("/rooms/OLDROOM2", {}, testEnv);
+		expect(returned.status).toBe(404);
 	});
 
 	it("新しい部屋は作らせず、新しいURLへ送る", async () => {
@@ -155,6 +164,7 @@ describe("デモ環境の表示", () => {
 	const demoEnv = { ...testEnv, APP_ENV: "demo" } as Bindings;
 
 	it("デモではバージョン付きの表示を出し、検索結果に載せない", async () => {
+		await openRoom("DEMOTEST");
 		for (const path of ["/", "/rooms/DEMOTEST"]) {
 			const res = await app.request(path, {}, demoEnv);
 			expect(res.headers.get("x-robots-tag")).toBe("noindex");
@@ -279,6 +289,7 @@ describe("POST /rooms のバリデーション", () => {
 
 describe("GET /rooms/:id", () => {
 	it("クライアントがマウントする空の <main> と data 属性を出力する", async () => {
+		await openRoom("AB12CD34");
 		const res = await app.request("/rooms/ab12cd34", {}, testEnv);
 		expect(res.status).toBe(200);
 
@@ -301,6 +312,160 @@ describe("GET /rooms/:id", () => {
 		);
 		expect(html).toContain('data-user-name="&lt;b&gt;x&lt;/b&gt;"');
 		expect(html).not.toContain("<b>x</b>");
+	});
+});
+
+describe("部屋が見つからないとき", () => {
+	const join = (input: string, base = "http://localhost:8787") =>
+		app.request(
+			`${base}/rooms/join?roomId=${encodeURIComponent(input)}`,
+			{},
+			testEnv,
+		);
+	const failingEnv = {
+		...testEnv,
+		POKER_ROOM: {
+			idFromName: () => "id",
+			get: () => ({ fetch: () => Promise.reject(new Error("down")) }),
+		},
+	} as unknown as Bindings;
+
+	it.each([
+		["ja", "部屋が見つかりません"],
+		["en", "No room found for"],
+	])("入らずに知らせ、入れたコードを欄に残す (%s)", async (lang, text) => {
+		const res = await app.request(
+			"/rooms/zzzz9999",
+			{ headers: { "accept-language": lang } },
+			testEnv,
+		);
+		expect(res.status).toBe(404);
+		expect(res.headers.get("set-cookie")).not.toContain("pp_recent");
+		const body = await res.text();
+		expect(body).not.toContain("page-room");
+		const input = body.match(/<input[^>]*name="roomId"[^>]*>/)?.[0] ?? "";
+		expect(input).toContain('value="ZZZZ9999"');
+		expect(input).toContain("autofocus");
+		const describedBy = input.match(/aria-describedby="([^" ]+)/)?.[1];
+		const notice = body.split(`id="${describedBy}"`)[1]?.split("</h1>")[0];
+		expect(notice).toContain(text);
+		expect(notice).toContain("ZZZZ9999");
+		expect(body).toContain('formaction="/rooms/open"');
+	});
+
+	it("同じコードで新しい部屋を開け、その後は知らせを出さない", async () => {
+		const opened = await openRoom("OPEN2345");
+		expect(opened.status).toBe(303);
+		expect(opened.headers.get("location")).toBe("/rooms/OPEN2345");
+		const room = await app.request("/rooms/OPEN2345", {}, testEnv);
+		expect(room.status).toBe(200);
+	});
+
+	it("先にほかの人が開いていれば、その部屋の名前を変えずに入る", async () => {
+		const stub = env.POKER_ROOM.get(env.POKER_ROOM.idFromName("SHARED23"));
+		await stub.fetch("https://x/init", {
+			method: "POST",
+			body: JSON.stringify({ roomName: "先に開いた部屋" }),
+		});
+		const opened = await openRoom("shared23");
+		expect(opened.headers.get("location")).toBe("/rooms/SHARED23");
+		const info = await stub.fetch("https://x/info");
+		expect(await info.json()).toMatchObject({ roomName: "先に開いた部屋" });
+	});
+
+	it("名前がなく、誰もいなくなった部屋にも入れる", async () => {
+		const stub = env.POKER_ROOM.get(env.POKER_ROOM.idFromName("NONAME22"));
+		const res = await stub.fetch("https://x/websocket?userId=u1&name=A", {
+			headers: { Upgrade: "websocket" },
+		});
+		res.webSocket?.accept();
+		res.webSocket?.close();
+		await vi.waitFor(async () => {
+			const info = await stub.fetch("https://x/info");
+			expect(await info.json()).toMatchObject({ exists: false, opened: true });
+		});
+		const room = await app.request("/rooms/NONAME22", {}, testEnv);
+		expect(room.status).toBe(200);
+		// 前のURLに同じコードの部屋があるかもしれないので、コードを入れたときは今までどおり先に送る
+		const joined = await join(
+			"NONAME22",
+			"https://point-flush.te0.workers.dev",
+		);
+		expect(joined.headers.get("location")).toBe(
+			"https://planning-porker-app.te0.workers.dev/rooms/NONAME22",
+		);
+	});
+
+	it("確認に失敗したら、知らせを出さずに入室を続ける", async () => {
+		const room = await app.request("/rooms/ZZZZ9999", {}, failingEnv);
+		expect(room.status).toBe(200);
+		const joined = await app.request(
+			"https://point-flush.te0.workers.dev/rooms/join?roomId=ZZZZ9999",
+			{},
+			failingEnv,
+		);
+		expect(joined.headers.get("location")).toBe("/rooms/ZZZZ9999");
+	});
+
+	it.each([
+		"https://point-flush.te0.workers.dev/rooms/LINK2345",
+		"https://planning-porker-app.te0.workers.dev/rooms/LINK2345",
+		" point-flush.te0.workers.dev/rooms/link2345/?x=1#top ",
+		"https://point-flush.te0.workers.dev/rooms/LINK2345 に来てください",
+		"link2345",
+	])("部屋コードの欄に %j を入れても、その部屋へ進む", async (input) => {
+		const res = await join(input);
+		expect(res.headers.get("location")).toBe("/rooms/LINK2345");
+	});
+
+	it.each(["見積もり会議23", "X/Y?Z", "50%41"])(
+		"部屋のURLを貼ると、コード %j の部屋へ進む",
+		async (code) => {
+			const opened = await openRoom(code);
+			const path = opened.headers.get("location") ?? "";
+			const res = await join(`https://point-flush.te0.workers.dev${path}`);
+			expect(res.headers.get("location")).toBe(path);
+		},
+	);
+
+	it("壊れたリンクを貼っても、エラーのページにしない", async () => {
+		const res = await join("https://point-flush.te0.workers.dev/rooms/%E4%B");
+		expect(res.headers.get("location")).toBe("/rooms/%25E4%25B");
+	});
+
+	it("公開の切り替え中に、部屋の側だけが前の版でも、知らせを出さない", async () => {
+		const oldInfo = { roomName: "既存", exists: true };
+		const res = await app.request("/rooms/OLDINFO2", {}, {
+			...testEnv,
+			POKER_ROOM: {
+				idFromName: () => "id",
+				get: () => ({ fetch: async () => Response.json(oldInfo) }),
+			},
+		} as unknown as Bindings);
+		expect(res.status).toBe(200);
+	});
+
+	it("部屋の名前ではない文字も、エラーのページにせずに知らせる", async () => {
+		const res = await join("a/b?c");
+		const path = res.headers.get("location") ?? "";
+		expect(path).toBe("/rooms/A%2FB%3FC");
+		const page = await app.request(path, {}, testEnv);
+		expect(page.status).toBe(404);
+		expect(await page.text()).toContain('value="A/B?C"');
+	});
+
+	it("長い絵文字の並びも、途中で切ってエラーにしない", async () => {
+		const res = await join(`a${"🐶".repeat(20)}`);
+		expect(res.status).toBe(303);
+	});
+
+	it("前のURLでは、新しい部屋を開かせない", async () => {
+		const moved = "https://point-flush.te0.workers.dev/";
+		const res = await openRoom("ZZZZ9999", {
+			...testEnv,
+			MOVED_TO: moved,
+		} as Bindings);
+		expect(res.headers.get("location")).toBe(`${moved}rooms/ZZZZ9999`);
 	});
 });
 
@@ -332,6 +497,7 @@ describe("表示言語", () => {
 	});
 
 	it("ルーム画面のタイトルと切り替えリンクも英語になる", async () => {
+		await openRoom("AB12CD34");
 		const res = await app.request("/rooms/ab12cd34", { headers: en }, testEnv);
 		const body = await res.text();
 		expect(body).toContain("<title>Room AB12CD34 - Point Flush</title>");
@@ -449,6 +615,7 @@ describe("最近開いた部屋", () => {
 	});
 
 	it("同じ部屋は先頭にまとめ、既存の履歴を後ろに残す", async () => {
+		await openRoom("BBBB2222");
 		const now = Date.now();
 		const res = await app.request(
 			"/rooms/bbbb2222",
