@@ -6,7 +6,7 @@ import { type FC, Fragment } from "hono/jsx/dom";
 import type { CardValue, RoomState } from "../types";
 import { formatAverage, type VoteResult } from "../vote-stats";
 import { t } from "./locale";
-import { verdictText } from "./verdict-text";
+import { type SummaryPart, summaryOrder, verdictText } from "./verdict-text";
 
 type Participant = RoomState["participants"][number];
 
@@ -46,10 +46,44 @@ const Summary: FC<{
 				id: p.id,
 				name: p.id === userId ? t.room.me(p.name) : p.name,
 			}));
+	const parts = {
+		verdict: <span class="summary-verdict">{verdict}</span>,
+		average: (
+			<span class="summary-average">
+				{/* 一致した数字が結論なので、平均とは書かない */}
+				{!unanimous && t.room.average}{" "}
+				<strong id="vote-average">
+					{average === null ? "-" : formatAverage(average)}
+				</strong>
+			</span>
+		),
+		leftVotes: result.leftBeforeReveal > 0 && (
+			<span class="left-votes">
+				{text.leftBeforeReveal(result.leftBeforeReveal)}
+			</span>
+		),
+		hint: hints.length > 0 && (
+			<span class="summary-hint">
+				{result.askUnsure
+					? hints.map((hint) => (
+							<Fragment key={hint}>
+								<span class="hint-part">{hint}</span>{" "}
+							</Fragment>
+						))
+					: hints}
+			</span>
+		),
+	} satisfies Record<SummaryPart, unknown>;
 
 	return (
 		<>
-			<div class="summary-head">
+			<div
+				class={
+					outcome.kind === "split"
+						? "summary-head summary-split"
+						: "summary-head"
+				}
+			>
 				{unanimous && (
 					<span class="hand-rank">
 						{text.handRank(
@@ -57,30 +91,9 @@ const Summary: FC<{
 						)}{" "}
 					</span>
 				)}
-				<span class="summary-verdict">{verdict}</span>{" "}
-				<span class="summary-average">
-					{/* 一致した数字が結論なので、平均とは書かない */}
-					{!unanimous && t.room.average}{" "}
-					<strong id="vote-average">
-						{average === null ? "-" : formatAverage(average)}
-					</strong>
-				</span>{" "}
-				{result.leftBeforeReveal > 0 && (
-					<span class="left-votes">
-						{text.leftBeforeReveal(result.leftBeforeReveal)}{" "}
-					</span>
-				)}
-				{hints.length > 0 && (
-					<span class="summary-hint">
-						{result.askUnsure
-							? hints.map((hint) => (
-									<Fragment key={hint}>
-										<span class="hint-part">{hint}</span>{" "}
-									</Fragment>
-								))
-							: hints}
-					</span>
-				)}
+				{summaryOrder(outcome).map((part) => (
+					<Fragment key={part}>{parts[part]} </Fragment>
+				))}
 			</div>
 			{/* 画面では並べたカードで分かるので、読み上げにだけ使う */}
 			{(outcome.kind === "split" || result.askUnsure) && (

@@ -642,6 +642,52 @@ button.secondary {
 	font-size: 0.9rem;
 }
 
+/* 平均の行が増えた分を引いて、両端のカードが下がるのを抑える。広い画面では、平均がカードの説明に見えないよう離す */
+.vote-summary:has(.summary-split) {
+	margin-bottom: clamp(-0.625rem, 2.5vw - 1.75rem, -0.25rem);
+}
+
+/* 割れたときは、理由を聞く案内を最も大きくし、平均は補足にする */
+.summary-split {
+	row-gap: 0.125rem;
+	line-height: 1.25;
+}
+
+.summary-split .summary-verdict {
+	flex-basis: 100%;
+	color: var(--on-table-muted);
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: inherit;
+}
+
+/* 画面共有を離れて見ても、先に目に入るようにする */
+.summary-split .summary-hint {
+	font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+	font-weight: 800;
+}
+
+.summary-split .hint-part + .hint-part {
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.summary-split .summary-average,
+.summary-split .left-votes {
+	flex-basis: auto;
+	font-size: 0.875rem;
+	line-height: inherit;
+}
+
+.summary-split .summary-average {
+	color: var(--on-table-muted);
+}
+
+.summary-split .summary-average strong {
+	font-size: inherit;
+	font-weight: inherit;
+}
+
 .hand-rank {
 	flex-basis: 100%;
 	color: var(--gold);
@@ -1421,6 +1467,17 @@ button.secondary {
 	.table:has(.left-votes) .vote-groups,
 	.table:has(.vote-group.unsure) .vote-groups {
 		gap: 0.35rem;
+	}
+
+	/* 隙間をすでに詰めているので、引く量を減らす */
+	.table:has(.left-votes) .vote-summary:has(.summary-split),
+	.table:has(.vote-group.unsure) .vote-summary:has(.summary-split) {
+		margin-bottom: -0.25rem;
+	}
+
+	.table:has(.left-votes) .summary-split,
+	.table:has(.vote-group.unsure) .summary-split {
+		row-gap: 0;
 	}
 }
 
