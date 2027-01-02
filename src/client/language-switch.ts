@@ -6,8 +6,7 @@
  * 取り寄せて差し替える。
  */
 import { reloadLocale } from "./locale";
-
-const TIMEOUT_MS = 10_000;
+import { fetchInTurn } from "./session-writes";
 
 /** サーバーが描画し、言語によって中身が変わる要素 */
 const SERVER_RENDERED = ["#lang-menu", ".demo-badge", ".demo-notice"];
@@ -61,7 +60,7 @@ export function enableLanguageSwitch(
 
 /** 通信できなければ例外を投げ、サーバーがエラーを返したら null を返す */
 async function fetchPage(href: string): Promise<Document | null> {
-	const res = await fetch(href, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+	const res = await fetchInTurn(href);
 	if (!res.ok) return null;
 	return new DOMParser().parseFromString(await res.text(), "text/html");
 }

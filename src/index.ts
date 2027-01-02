@@ -4,7 +4,7 @@ import { isLocale, messagesFor } from "./i18n";
 import { persistLocale, resolveLocale, safeReturnPath } from "./locale";
 import { getRecentRooms, rememberRoom } from "./recent-rooms";
 import { generateRoomName } from "./room-name";
-import { getOrCreateSession, persistSession } from "./session";
+import { getOrCreateSession, persistSession, renameSession } from "./session";
 import { readUsage } from "./usage-stats";
 import { renderHome, renderRoom, renderStats } from "./views";
 
@@ -108,6 +108,15 @@ app.post("/rooms", async (c) => {
 	});
 
 	return c.redirect(`/rooms/${roomId}`, 303);
+});
+
+// 部屋の中で変えた表示名を覚える。WebSocket の応答では Cookie を書き換えられないので、別に受け取る
+app.post("/session/name", async (c) => {
+	const body: unknown = await c.req.json().catch(() => null);
+	const input = (body as { name?: unknown } | null)?.name;
+	const name = typeof input === "string" ? input.trim().slice(0, 40) : "";
+	if (!name) return c.body(null, 400);
+	return c.body(null, (await renameSession(c, name)) ? 204 : 401);
 });
 
 // 日ごとの利用数。合計だけなので認証は付けず、アプリのどこからもリンクしない
