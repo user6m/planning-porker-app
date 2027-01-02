@@ -69,7 +69,6 @@ const LinkPreviewTags: FC<{ kind: "home" | "room"; origin: string }> = ({
 	const { title, description } = LINK_PREVIEWS[kind];
 	return (
 		<>
-			<meta name="description" content={description} />
 			<meta property="og:type" content="website" />
 			<meta property="og:site_name" content={LINK_PREVIEWS.home.title} />
 			<meta property="og:title" content={title} />
@@ -83,6 +82,20 @@ const LinkPreviewTags: FC<{ kind: "home" | "room"; origin: string }> = ({
 		</>
 	);
 };
+
+/** 検索エンジンに、同じトップページの言語違いだと伝える。どのページにも同じ一覧を載せないと、対応が認められない */
+const HomeAlternates: FC<{ origin: string }> = ({ origin }) => (
+	<>
+		{LOCALES.map((locale) => (
+			<link
+				rel="alternate"
+				hreflang={locale}
+				href={`${origin}/?lang=${locale}`}
+			/>
+		))}
+		<link rel="alternate" hreflang="x-default" href={`${origin}/`} />
+	</>
+);
 
 const Layout: FC<
 	PropsWithChildren<{
@@ -101,7 +114,16 @@ const Layout: FC<
 				<meta charset="UTF-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 				<title>{title}</title>
+				<meta
+					name="description"
+					content={
+						preview === "home"
+							? t.searchDescription
+							: LINK_PREVIEWS[preview].description
+					}
+				/>
 				<LinkPreviewTags kind={preview} origin={origin} />
+				{path === "/" && <HomeAlternates origin={origin} />}
 				{/* sizes が無いと、SVG に対応したブラウザでも .ico が選ばれることがある */}
 				<link rel="icon" href="/favicon.ico" sizes="32x32" />
 				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -192,11 +214,13 @@ const RecentRooms: FC<{ locale: Locale; rooms: RecentRoom[] }> = ({
 
 const HomePage: FC<{
 	locale: Locale;
+	/** URL で指定された言語。部屋を作るときに引き継ぐ */
+	urlLocale: Locale | undefined;
 	session: UserSession;
 	recentRooms: RecentRoom[];
 	defaultRoomName: string;
 	error?: string;
-}> = ({ locale, session, recentRooms, defaultRoomName, error }) => {
+}> = ({ locale, urlLocale, session, recentRooms, defaultRoomName, error }) => {
 	const t = messagesFor(locale);
 	return (
 		<main class="page page-home">
@@ -217,6 +241,7 @@ const HomePage: FC<{
 				<section class="card">
 					<h2>{t.home.createHeading}</h2>
 					<form method="post" action="/rooms">
+						{urlLocale && <input type="hidden" name="lang" value={urlLocale} />}
 						<label>
 							{t.home.roomNameLabel}
 							<input
@@ -320,6 +345,7 @@ const StatsPage: FC<{ locale: Locale; days: DailyUsage[] }> = ({
 
 export function renderHome(
 	locale: Locale,
+	urlLocale: Locale | undefined,
 	demo: boolean,
 	origin: string,
 	session: UserSession,
@@ -336,6 +362,7 @@ export function renderHome(
 		messagesFor(locale).appName,
 		<HomePage
 			locale={locale}
+			urlLocale={urlLocale}
 			session={session}
 			recentRooms={recentRooms}
 			defaultRoomName={defaultRoomName}

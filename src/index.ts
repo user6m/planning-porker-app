@@ -1,7 +1,12 @@
 import { Hono } from "hono";
 import type { Bindings } from "./bindings";
 import { isLocale, messagesFor } from "./i18n";
-import { persistLocale, resolveLocale, safeReturnPath } from "./locale";
+import {
+	persistLocale,
+	resolveLocale,
+	safeReturnPath,
+	savedLocale,
+} from "./locale";
 import { getRecentRooms, rememberRoom } from "./recent-rooms";
 import { generateRoomName } from "./room-name";
 import { getOrCreateSession, persistSession } from "./session";
@@ -56,11 +61,14 @@ app.get("/", async (c) => {
 	// 前の公開URLでは、部屋だけを使い続けられるようにする。取り消せるように恒久的な転送にはしない
 	if (c.env.MOVED_TO) return c.redirect(c.env.MOVED_TO, 302);
 
-	const locale = resolveLocale(c);
+	const lang = c.req.query("lang");
+	const urlLocale = isLocale(lang) ? lang : undefined;
+	const locale = urlLocale ?? resolveLocale(c);
 	const session = await getOrCreateSession(c, locale);
 	return c.html(
 		renderHome(
 			locale,
+			urlLocale,
 			isDemo(c.env),
 			new URL(c.req.url).origin,
 			session,
@@ -78,13 +86,16 @@ app.post("/rooms", async (c) => {
 	const roomName = String(body.roomName ?? "").trim();
 	const hostName = String(body.hostName ?? "").trim();
 
-	const locale = resolveLocale(c);
+	const lang = String(body.lang ?? "");
+	const urlLocale = isLocale(lang) ? lang : undefined;
+	const locale = urlLocale ?? resolveLocale(c);
 	const session = await getOrCreateSession(c, locale);
 	if (!roomName || !hostName) {
 		return c.html(
 			// 入力済みの部屋名は残し、空のときだけ新しい既定値を入れ直す
 			renderHome(
 				locale,
+				urlLocale,
 				isDemo(c.env),
 				new URL(c.req.url).origin,
 				session,
@@ -95,6 +106,8 @@ app.post("/rooms", async (c) => {
 			400,
 		);
 	}
+	// 部屋のURLには言語を付けない (招待された人の言語まで変わる) ので、選んだことがない人だけ Cookie で引き継ぐ
+	if (urlLocale && !savedLocale(c)) persistLocale(c, urlLocale);
 	if (hostName !== session.name) {
 		await persistSession(c, { ...session, name: hostName.slice(0, 40) });
 	}

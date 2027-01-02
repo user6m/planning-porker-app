@@ -2,6 +2,7 @@
  * リクエストから表示言語を決め、選択を Cookie に覚えておく仕組み（Worker 側）。
  *
  * 優先順位は「明示的に選んだ言語 (Cookie) > ブラウザの Accept-Language > 既定 (ja)」。
+ * トップページだけは、URL の `?lang=` を最優先にする。その言語のページを人に渡すためのものなので、Cookie には書かない。
  * セッション Cookie (src/session.ts) と違い、改ざんされても表示言語が変わるだけなので署名はしない。
  */
 import type { Context } from "hono";
@@ -11,10 +12,18 @@ import { DEFAULT_LOCALE, isLocale, type Locale, negotiateLocale } from "./i18n";
 const COOKIE_NAME = "pp_lang";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365; // 1年
 
-export function resolveLocale(c: Context): Locale {
+/** 一度も選んでいなければ undefined */
+export function savedLocale(c: Context): Locale | undefined {
 	const saved = getCookie(c, COOKIE_NAME);
-	if (isLocale(saved)) return saved;
-	return negotiateLocale(c.req.header("Accept-Language")) ?? DEFAULT_LOCALE;
+	return isLocale(saved) ? saved : undefined;
+}
+
+export function resolveLocale(c: Context): Locale {
+	return (
+		savedLocale(c) ??
+		negotiateLocale(c.req.header("Accept-Language")) ??
+		DEFAULT_LOCALE
+	);
 }
 
 export function persistLocale(c: Context, locale: Locale): void {

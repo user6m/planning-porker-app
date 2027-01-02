@@ -200,7 +200,7 @@ describe("リンクを貼ったときの見え方", () => {
 		const room = (await preview("/rooms/PREVIEW1")).content;
 		expect(home("og:title")).toBe("みつもりフラッシュ / Point Flush");
 		expect(home("og:description")).toMatch(
-			/^登録不要 \/ Estimate with no sign-up/,
+			/^登録不要のスクラムポーカー \/ Scrum poker with no sign-up/,
 		);
 		expect(home("og:description")).not.toBe(room("og:description"));
 	});
@@ -500,6 +500,125 @@ describe("最近開いた部屋", () => {
 		for (const cookie of ["", "pp_recent=not-json", "pp_recent=%7B%7D"]) {
 			const res = await app.request("/", { headers: { cookie } }, testEnv);
 			expect(await res.text()).not.toContain("最近開いた部屋");
+		}
+	});
+});
+
+describe("トップページの言語をURLで指定する", () => {
+	const open = async (
+		path: string,
+		cookie = "",
+		acceptLanguage = "ja",
+		init: RequestInit = {},
+	) => {
+		const res = await app.request(
+			`https://example.com${path}`,
+			{ ...init, headers: { cookie, "accept-language": acceptLanguage } },
+			testEnv,
+		);
+		const body = await res.text();
+		return {
+			res,
+			body,
+			lang: /<html lang="([^"]*)"/.exec(body)?.[1],
+			savedLang: res.headers
+				.getSetCookie()
+				.find((value) => value.startsWith("pp_lang="))
+				?.split(";")[0],
+		};
+	};
+	const createRoom = (fields: Record<string, string>, cookie = "") =>
+		open("/rooms", cookie, "ja", {
+			method: "POST",
+			body: new URLSearchParams({
+				roomName: "部屋",
+				hostName: "たろう",
+				...fields,
+			}),
+		});
+
+	it.each([
+		["en", "pp_lang=ja", "ja"],
+		["ja", "pp_lang=en", "en"],
+		["en", "", "ja"],
+		["ja", "", "en"],
+	])(
+		"/?lang=%s は、前に選んだ言語 (%j) とブラウザの言語 (%s) より優先し、保存はしない",
+		async (lang, cookie, acceptLanguage) => {
+			const home = await open(`/?lang=${lang}`, cookie, acceptLanguage);
+			expect(home.lang).toBe(lang);
+			expect(home.savedLang).toBeUndefined();
+			expect(home.body).toContain(
+				`<input type="hidden" name="lang" value="${lang}"/>`,
+			);
+			// 残すと、メニューで選び直しても、URLの言語のままになる
+			expect(home.body).toContain('href="/lang/ja?to=%2F"');
+		},
+	);
+
+	it.each(["/", "/?lang=", "/?lang=fr", "/?lang=EN"])(
+		"%s は今までどおり、前に選んだ言語で開く",
+		async (path) => {
+			const home = await open(path, "pp_lang=en");
+			expect(home.lang).toBe("en");
+			expect(home.body).not.toContain('name="lang"');
+		},
+	);
+
+	it("部屋の言語は、URLでは変わらない", async () => {
+		expect((await open("/rooms/LANGROOM?lang=en")).lang).toBe("ja");
+	});
+
+	it("言語を選んだことがない人が部屋を作ると、部屋に引き継ぐ", async () => {
+		const created = await createRoom({ lang: "en" });
+		expect(created.res.status).toBe(303);
+		expect(created.savedLang).toBe("pp_lang=en");
+	});
+
+	it("言語を選んだことがある人が部屋を作っても、選んだ言語を変えない", async () => {
+		const created = await createRoom({ lang: "en" }, "pp_lang=ja");
+		expect(created.res.status).toBe(303);
+		expect(created.savedLang).toBeUndefined();
+	});
+
+	it("入力漏れで出し直すページも、URLの言語のままにする", async () => {
+		const retry = await createRoom({ lang: "en", roomName: "" }, "pp_lang=ja");
+		expect(retry.res.status).toBe(400);
+		expect(retry.lang).toBe("en");
+		expect(retry.body).toContain('name="lang" value="en"');
+		expect(retry.savedLang).toBeUndefined();
+	});
+
+	it.each([
+		["ja", /^登録不要のスクラムポーカー。.*誰から話を聞くか/, /[a-z]/i],
+		["en", /^Scrum poker with no sign-up\..*whom to ask/, /[ぁ-ん]/],
+	] as const)(
+		"検索結果の説明は、その言語だけで書く (%s)",
+		async (lang, text, other) => {
+			const { body } = await open(`/?lang=${lang}`);
+			const description = /<meta name="description" content="([^"]*)"/.exec(
+				body,
+			)?.[1];
+			expect(description).toMatch(text);
+			expect(description).not.toMatch(other);
+		},
+	);
+
+	it("トップページのどの言語でも、同じURLの対応を載せる", async () => {
+		for (const path of ["/", "/?lang=ja", "/?lang=en"]) {
+			const { body } = await open(path);
+			for (const [hreflang, href] of [
+				["ja", "https://example.com/?lang=ja"],
+				["en", "https://example.com/?lang=en"],
+				["x-default", "https://example.com/"],
+			]) {
+				expect(body).toContain(
+					`<link rel="alternate" hreflang="${hreflang}" href="${href}"/>`,
+				);
+			}
+		}
+		for (const path of ["/rooms/LANGROOM", "/stats"]) {
+			expect((await open(path)).body).not.toContain('rel="alternate"');
 		}
 	});
 });
