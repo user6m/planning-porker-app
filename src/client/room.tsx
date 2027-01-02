@@ -162,6 +162,32 @@ function statusText(status: ConnectionStatus): string {
 	return t.room.error(t.errors[status.error]);
 }
 
+/** ほかのウィンドウから戻ったときの focus では選び直さない。書き足している途中の名前が、貼り付けで消えるため */
+let leftWindow = false;
+
+function noteLeftWindow(event: FocusEvent) {
+	leftWindow = document.activeElement === event.target;
+}
+
+function selectName(event: FocusEvent) {
+	if (!leftWindow) (event.target as HTMLInputElement).select();
+	leftWindow = false;
+}
+
+/** 名前は打つたびに送っているので、Enter では入力を終えた合図としてメニューを閉じるだけにする */
+function closeMenuOnEnter(event: KeyboardEvent) {
+	// 日本語の変換を確定する Enter では閉じない。Safari は isComposing が先に false になるので keyCode も見る
+	if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) {
+		return;
+	}
+	const menu = (event.target as HTMLElement).closest("details");
+	if (!menu) return;
+	// 止めないと、同じ Enter が次の行でフォーカスした名前のボタンも押し、また開く
+	event.preventDefault();
+	menu.open = false;
+	menu.querySelector("summary")?.focus();
+}
+
 const RoomBar: FC<{
 	roomId: string;
 	roomName: string;
@@ -232,6 +258,9 @@ const RoomBar: FC<{
 								onInput={(e) =>
 									onNameInput((e.target as HTMLInputElement).value)
 								}
+								onFocus={selectName}
+								onBlur={noteLeftWindow}
+								onKeyDown={closeMenuOnEnter}
 							/>
 						</label>
 						<label class="spectator-toggle">
